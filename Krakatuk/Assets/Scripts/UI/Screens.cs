@@ -5,87 +5,6 @@ using UnityEngine.UI;
 
 namespace Krakatuk
 {
-    public sealed class TitleScreen
-    {
-        readonly GameObject root;
-        readonly Text title, subtitle, langLabel, soundLabel, shakeLabel, roomLabel;
-        readonly IReadOnlyList<LevelSpec> levels;
-        readonly List<(Button button, Text label)> levelButtons = new();
-        readonly AudioService audio;
-
-        public TitleScreen(Transform canvas, IReadOnlyList<LevelSpec> levels, AudioService audio,
-                           System.Action<int> onLevel, System.Action onRoom)
-        {
-            this.levels = levels;
-            this.audio = audio;
-            var rt = Ui.Panel("Title", canvas, Ui.Shade);
-            root = rt.gameObject;
-            var center = new Vector2(0.5f, 0.5f);
-            title = Ui.Label("Name", rt, 130, Ui.Gold, TextAnchor.MiddleCenter, center, new Vector2(0, 360), new Vector2(1600, 180));
-            subtitle = Ui.Label("Sub", rt, 44, Ui.Cream, TextAnchor.MiddleCenter, center, new Vector2(0, 255), new Vector2(1600, 70));
-
-            for (int i = 0; i < levels.Count; i++)
-            {
-                int number = levels[i].Number;
-                var btn = Ui.Button("Level" + number, rt, new Vector2(0, 140 - i * 110), new Vector2(760, 96),
-                                    out var label, () => onLevel(number));
-                label.fontSize = 38;
-                levelButtons.Add((btn, label));
-            }
-
-            Ui.Button("Room", rt, new Vector2(0, -200), new Vector2(760, 84), out roomLabel, onRoom);
-            roomLabel.fontSize = 34;
-            roomLabel.color = Ui.Gold;
-
-            Ui.Button("Lang", rt, new Vector2(-400, -320), new Vector2(360, 80), out langLabel, Loc.Next);
-            Ui.Button("Sound", rt, new Vector2(0, -320), new Vector2(360, 80), out soundLabel, () =>
-            {
-                audio.ToggleMute();
-                audio.Play(Sfx.Click);
-                Refresh();
-            });
-            Ui.Button("Shake", rt, new Vector2(400, -320), new Vector2(360, 80), out shakeLabel, () =>
-            {
-                Juice.ShakeStrength = Juice.ShakeStrength > 0f ? 0f : 1f;
-                audio.Play(Sfx.Click);
-                Refresh();
-            });
-            langLabel.fontSize = soundLabel.fontSize = shakeLabel.fontSize = 30;
-            Loc.Changed += Refresh;
-            Wallet.Changed += Refresh;
-            Refresh();
-        }
-
-        public void Show(bool visible)
-        {
-            root.SetActive(visible);
-            if (visible) Refresh();
-        }
-
-        void Refresh()
-        {
-            title.text = Loc.T("title");
-            subtitle.text = Loc.T("subtitle");
-            langLabel.text = Loc.T("lang");
-            soundLabel.text = Loc.T(audio.Muted ? "sound_off" : "sound_on");
-            shakeLabel.text = Loc.T(Juice.ShakeStrength > 0f ? "shake_on" : "shake_off");
-            roomLabel.text = Loc.T("room_button", Wallet.Coins);
-
-            for (int i = 0; i < levelButtons.Count; i++)
-            {
-                var level = levels[i];
-                var (button, label) = levelButtons[i];
-                bool open = Progress.IsUnlocked(level.Number);
-                button.interactable = open;
-                string name = Loc.T("level_button", level.Number, Loc.T(level.NameKey));
-                int best = Progress.Best(level.Number);
-                label.text = !open ? $"{name} · {Loc.T("locked")}"
-                           : best > 0 ? $"{name} · {Loc.T("best", best)}"
-                           : name;
-            }
-        }
-    }
-
     public sealed class Hud
     {
         readonly GameObject root;
@@ -93,7 +12,7 @@ namespace Krakatuk
         float bannerUntil, feedbackUntil, feedbackStart, scoreStart = -10f;
         int lastScore;
 
-        public Hud(Transform canvas)
+        public Hud(Transform canvas, System.Action onPause)
         {
             var rt = Ui.Panel("Hud", canvas, Color.clear);
             root = rt.gameObject;
@@ -103,10 +22,17 @@ namespace Krakatuk
             score = Ui.Label("Score", rt, 44, Ui.Cream, TextAnchor.UpperLeft, tl, new Vector2(40, -95), new Vector2(600, 60));
             coins = Ui.Label("Coins", rt, 36, Ui.Gold, TextAnchor.UpperLeft, tl, new Vector2(40, -155), new Vector2(600, 50));
             combo = Ui.Label("Combo", rt, 40, Ui.Gold, TextAnchor.UpperLeft, tl, new Vector2(40, -205), new Vector2(600, 60));
-            level = Ui.Label("Level", rt, 34, Ui.Cream, TextAnchor.UpperRight, tr, new Vector2(-40, -30), new Vector2(700, 50));
-            boosts = Ui.Label("Boosts", rt, 34, Ui.Gold, TextAnchor.UpperRight, tr, new Vector2(-40, -80), new Vector2(700, 140));
+            level = Ui.Label("Level", rt, 34, Ui.Cream, TextAnchor.UpperRight, tr, new Vector2(-150, -36), new Vector2(700, 50));
+            boosts = Ui.Label("Boosts", rt, 34, Ui.Gold, TextAnchor.UpperRight, tr, new Vector2(-40, -130), new Vector2(700, 140));
+            // Pause button for touch screens (Esc on keyboards).
+            var pause = Ui.Button("Pause", rt, Vector2.zero, new Vector2(92, 92), out var pauseLabel, onPause, primary: false);
+            var prt = (RectTransform)pause.transform;
+            prt.anchorMin = prt.anchorMax = tr;
+            prt.anchoredPosition = new Vector2(-76, -66);
+            pauseLabel.font = Ui.MainFont;
+            pauseLabel.text = "II";
             // Banner and feedback sit right of the nutcracker so they never cover its head.
-            banner = Ui.Label("Banner", rt, 48, Ui.Gold, TextAnchor.UpperCenter, new Vector2(0.5f, 1), new Vector2(330, -100), new Vector2(1050, 220));
+            banner = Ui.Title("Banner", rt, 58, Ui.Gold, TextAnchor.UpperCenter, new Vector2(0.5f, 1), new Vector2(330, -100), new Vector2(1100, 240));
             hint = Ui.Label("Hint", rt, 42, Ui.Cream, TextAnchor.LowerCenter, new Vector2(0.5f, 0), new Vector2(0, 40), new Vector2(1600, 120));
             feedback = Ui.Label("Feedback", rt, 68, Ui.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(170, 110), new Vector2(700, 100));
         }
@@ -172,7 +98,7 @@ namespace Krakatuk
             var rt = Ui.Panel("Result", canvas, Ui.Shade);
             root = rt.gameObject;
             var c = new Vector2(0.5f, 0.5f);
-            title = Ui.Label("Title", rt, 96, Ui.Gold, TextAnchor.MiddleCenter, c, new Vector2(0, 320), new Vector2(1600, 140));
+            title = Ui.Title("Title", rt, 110, Ui.Gold, TextAnchor.MiddleCenter, c, new Vector2(0, 320), new Vector2(1600, 140));
             text = Ui.Label("Text", rt, 42, Ui.Cream, TextAnchor.MiddleCenter, c, new Vector2(0, 200), new Vector2(1400, 120));
             stats = Ui.Label("Stats", rt, 44, Ui.Cream, TextAnchor.MiddleCenter, c, new Vector2(0, 30), new Vector2(1000, 240));
             record = Ui.Label("Record", rt, 52, Ui.Gold, TextAnchor.MiddleCenter, c, new Vector2(0, -115), new Vector2(1000, 70));
@@ -215,7 +141,7 @@ namespace Krakatuk
             rt.anchorMax = new Vector2(0.4f, 1f);
             root = rt.gameObject;
             var c = new Vector2(0.5f, 0.5f);
-            header = Ui.Label("Header", rt, 52, Ui.Gold, TextAnchor.MiddleCenter, c, new Vector2(0, 450), new Vector2(720, 80));
+            header = Ui.Title("Header", rt, 60, Ui.Gold, TextAnchor.MiddleCenter, c, new Vector2(0, 450), new Vector2(720, 80));
             coins = Ui.Label("Coins", rt, 38, Ui.Cream, TextAnchor.MiddleCenter, c, new Vector2(0, 380), new Vector2(720, 60));
             for (int i = 0; i < Wallet.Items.Length; i++)
             {

@@ -87,3 +87,43 @@ room_clock;Часы с маятником;Маятникті сағат;Pendulum
 room_fireplace;Камин;Камин;Fireplace
 room_tree;Ёлка;Шырша;Christmas tree
 room_star;Звезда на ёлку;Шыршаның жұлдызы;Star for the tree
+lang_short;Русский;Қазақша;English
+sound_on_short;Звук: да;Дыбыс: иә;Sound: on
+sound_off_short;Звук: нет;Дыбыс: жоқ;Sound: off
+shake_on_short;Тряска: да;Шайқалу: иә;Shake: on
+shake_off_short;Тряска: нет;Шайқалу: жоқ;Shake: off
+title_footer;Esc в игре открывает паузу;Ойын кезінде Esc үзіліс ашады;Press Esc in game to pause
+pause_title;Пауза;Үзіліс;Paused
+resume;Продолжить;Жалғастыру;Continue
+restart;Начать уровень заново;Деңгейді қайта бастау;Restart level
+how_to_play;Как играть;Қалай ойнау керек;How to play
+quit_menu;Выйти в меню;Мәзірге шығу;Quit to menu
+pause_note;Esc: вернуться в игру;Esc: ойынға оралу;Esc: back to the game
+lets_go;Поехали!;Кеттік!;Let's go!
+brief_note;Пробел или Enter тоже запускают;Бос орын немесе Enter да бастайды;Space or Enter works too
+brief_note_mini;Стартуем сами через пару секунд;Бірер секундтан кейін өзі басталады;Starts by itself in a moment
+brief_hold;Зажми пробел или кнопку мыши: челюсть начнёт сжимать орех;Бос орынды немесе тінтуірді басып тұр: жақ жаңғақты қыса бастайды;Hold Space or the mouse button: the jaw starts squeezing
+brief_hold_touch;Прижми палец к экрану: челюсть начнёт сжимать орех;Саусағыңды экранға басып тұр: жақ жаңғақты қыса бастайды;Hold your finger on the screen: the jaw starts squeezing
+brief_release;Отпусти, когда стрелка в зелёной зоне. Хрусь!;Көрсеткіш жасыл аймаққа кіргенде жібер. Шырт!;Let go while the needle is in the green. Crack!
+brief_minis;Иногда падает доска с мини-игрой: там подарки-бусты и монетки;Кейде шағын ойыны бар тақта түседі: онда бустар мен тиындар бар;Sometimes a board drops with a mini-game: boosts and coins inside
+brief_coal;Новые гости: пляшущая фисташка и уголь. Уголь не кусай!;Жаңа қонақтар: билейтін пісте мен көмір. Көмірді тістеме!;New guests: a dancing pistachio and coal. Don't bite the coal!
+brief_teeth;Недожал, пережал или опоздал: минус зуб. Три промаха, и сказка окончена;Әлсіз, тым қатты не кешікті: бір тіс кетеді. Үш қате, ертегі бітеді;Too weak, too hard or too slow: lose a tooth. Three misses end the tale
+brief_left;Левый Щелкунчик: F или левая кнопка мыши;Сол Щелкунчик: F немесе тінтуірдің сол батырмасы;Left Nutcracker: F or the left mouse button
+brief_left_touch;Левый Щелкунчик: держи палец на левой половине экрана;Сол Щелкунчик: саусақты экранның сол жартысында ұста;Left Nutcracker: hold the left half of the screen
+brief_right;Правый Щелкунчик: J или правая кнопка мыши;Оң Щелкунчик: J немесе тінтуірдің оң батырмасы;Right Nutcracker: J or the right mouse button
+brief_right_touch;Правый Щелкунчик: держи палец на правой половине экрана;Оң Щелкунчик: саусақты экранның оң жартысында ұста;Right Nutcracker: hold the right half of the screen
+brief_two_gauges;У каждого своя шкала: отпускай каждую в её зелёной зоне;Әрқайсысының өз шкаласы бар: әрқайсысын өз жасыл аймағында жібер;Each has its own gauge: release each one in its green zone
+brief_teeth_shared;Зубы общие на двоих. Три промаха, и сказка окончена;Тістер екеуіне ортақ. Үш қате, ертегі бітеді;The teeth are shared. Three misses end the tale
+brief_rain_tap;Щёлкай по летящим орехам: очки и монетки;Ұшып бара жатқан жаңғақтарды бас: ұпай мен тиындар;Tap the flying nuts: points and coins
+brief_gifts;Подарки дают бусты: зуб, медленная шкала, широкая зона, щит;Сыйлықтар бустар береді: тіс, баяу шкала, кең аймақ, қалқан;Gifts give boosts: a tooth, a slower gauge, a wider zone, a shield
+brief_rain_coal;Уголь не трогай: минус зуб;Көмірге тиме: бір тіс кетеді;Don't touch the coal: you lose a tooth
+brief_mice_tap;Щёлкай мышей, пока не спрятались;Тышқандарды жасырынып үлгергенше бас;Tap the mice before they hide
+brief_mice_gifts;Подарки из норок тоже лови, в них бусты;Індерден шыққан сыйлықтарды да ұста, ішінде бустар бар;Grab the gifts from the holes too, they hold boosts
+brief_mice_soldier;Оловянный солдатик за нас: его не трогай!;Қалайы сарбаз біз жақта: оған тиме!;The tin soldier is on our side: leave him be!
+brief_shell_watch;Смотри, под каким стаканчиком золотой орех;Алтын жаңғақ қай кесенің астында екенін бақыла;Watch which cup hides the golden nut
+brief_shell_pick;Стаканчики перемешаются. Щёлкни тот, где орех;Кеселер араласады. Жаңғақ барын бас;The cups shuffle. Tap the one with the nut
+brief_shell_wrong;Три раунда, каждый быстрее. Ошибся: минус зуб;Үш раунд, әрқайсысы жылдамырақ. Қателессең: бір тіс кетеді;Three rounds, each faster. A wrong pick costs a tooth
+shell_title;Где орешек?;Жаңғақ қайда?;Where's the nut?
+shell_hint;Следи за золотым орехом и щёлкни нужный стаканчик;Алтын жаңғақты бақылап, дұрыс кесені бас;Follow the golden nut and tap the right cup
+fb_shell_right;Нашёл! +150;Таптың! +150;Found it! +150
+fb_shell_wrong;Пусто! −1 зуб;Бос! −1 тіс;Empty! −1 tooth

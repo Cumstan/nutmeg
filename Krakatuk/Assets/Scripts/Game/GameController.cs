@@ -11,8 +11,8 @@ namespace Krakatuk
     /// </summary>
     public sealed class GameController : MonoBehaviour
     {
-        enum State { Title, Room, Playing, Mini, Result }
-        enum MiniPhase { Drop, Play, Lift }
+        enum State { Title, Room, Briefing, Playing, Mini, Result }
+        enum MiniPhase { Drop, Brief, Play, Lift }
 
         const float BannerSeconds = 2.5f;
         const float ResultDelay = 0.8f;      // let the final impact play before the result screen
@@ -35,7 +35,11 @@ namespace Krakatuk
         BoardView board;
         RainView rainView;
         MiceView miceView;
+        ShellView shellView;
         TitleScreen title;
+        BriefingCard brief, help;
+        PauseScreen pause;
+        bool paused;
         RoomScreen roomScreen;
         Hud hud;
         ResultScreen result;
@@ -59,13 +63,17 @@ namespace Krakatuk
             rainView = new RainView(transform, Ui.MainFont);
             board = new BoardView(transform);
             miceView = new MiceView(board.Root, Ui.MainFont);
+            shellView = new ShellView(board.Root);
             var canvas = Ui.Canvas(transform).transform;
-            hud = new Hud(canvas);
+            hud = new Hud(canvas, Pause);
             juice = gameObject.AddComponent<Juice>();
             juice.Init(cam, canvas);   // flash sits above HUD, below menus
             title = new TitleScreen(canvas, levels, audio, OnLevelChosen, OnRoom);
             roomScreen = new RoomScreen(canvas, OnBuy, OnMenu);
             result = new ResultScreen(canvas, OnMenu);
+            brief = new BriefingCard(canvas, respectPause: true);
+            pause = new PauseScreen(canvas, audio, Resume, RestartFromPause, HowToFromPause, MenuFromPause);
+            help = new BriefingCard(canvas, respectPause: false);
             screenFit = new ScreenFit(cam, canvas);   // last: its overlay sits on top
             Loc.Changed += stage.RefreshLabels;
             EnterTitle();
@@ -77,6 +85,8 @@ namespace Krakatuk
 
         void EnterTitle()
         {
+            Unpause();
+            brief.Hide();
             state = State.Title;
             StopAllCoroutines();
             juice.ResetAll();
@@ -137,7 +147,8 @@ namespace Krakatuk
             nextMiniKind = rng.Next(MiniGames.Kinds);
             runCoins = 0;
             introduced.Clear();
-            state = State.Playing;
+            Unpause();
+            state = State.Briefing;
             armed[0] = armed[1] = false;
             currentNutId[0] = currentNutId[1] = null;
             shownWave = -1;
@@ -151,8 +162,19 @@ namespace Krakatuk
             stage.SetVisible(true);
             stage.NewNut();
             hud.Show(true);
-            hud.Hint(level.Number == 1 ? Loc.T("hint_hold") : level.Lanes == 2 ? Loc.T(Application.isMobilePlatform ? "hint_two_touch" : "hint_two") : "");
+            hud.Hint("");
+            stage.Render(session);
+            hud.Render(session, runCoins);
             audio.PlayMusic(Music.Game);
+            brief.Show(Loc.T(level.NameKey), LevelRows(level), Loc.T("lets_go"), Loc.T("brief_note"), BeginLevel);
+        }
+
+        void BeginLevel()
+        {
+            audio.Play(Sfx.Click);
+            state = State.Playing;
+            armed[0] = armed[1] = false;
+            hud.Hint(level.Number == 1 ? Loc.T("hint_hold") : level.Lanes == 2 ? Loc.T(Application.isMobilePlatform ? "hint_two_touch" : "hint_two") : "");
         }
 
         void EndRun()
@@ -187,6 +209,14 @@ namespace Krakatuk
         {
             screenFit.Update();
             room.Tick();
+            var kb = Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            {
+                if (help.Visible) help.Hide();
+                else if (paused) Resume();
+                else Pause();
+            }
+            if (paused) return;
             DebugKeys();
             switch (state)
             {
@@ -205,6 +235,12 @@ namespace Krakatuk
 
         void UpdatePlaying()
         {
+            // A press that lands on a UI button (pause) is not a squeeze.
+            var pointer = Pointer.current;
+            if (pointer != null && pointer.press.wasPressedThisFrame &&
+                UnityEngine.EventSystems.EventSystem.current != null &&
+                UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+                armed[0] = armed[1] = false;
             bool held0 = HeldLane(0);
             bool held1 = level.Lanes > 1 && HeldLane(1);
 
@@ -375,6 +411,115 @@ namespace Krakatuk
             tutorialHolding = held;
         }
 
+        // ---------------- pause (Esc / HUD button) ----------------
+
+        void Pause()
+        {
+            if (paused || state is State.Title or State.Room or State.Result) return;
+            paused = true;
+            Juice.Paused = true;
+            Time.timeScale = 0f;
+            audio.Play(Sfx.Click, 0f);
+            pause.Show(Loc.T("level_button", level.Number, Loc.T(level.NameKey)) + " · " + Loc.T("score", session.Score));
+        }
+
+        void Resume()
+        {
+            if (!paused) return;
+            audio.Play(Sfx.Click, 0f);
+            Unpause();
+            armed[0] = armed[1] = false;   // the click on «Continue» must not squeeze
+        }
+
+        void Unpause()
+        {
+            paused = false;
+            Juice.Paused = false;
+            Time.timeScale = 1f;
+            pause.Hide();
+            help.Hide();
+        }
+
+        void RestartFromPause()
+        {
+            Unpause();
+            StartLevel(level.Number);
+        }
+
+        void MenuFromPause()
+        {
+            Unpause();
+            audio.Play(Sfx.Click);
+            EnterTitle();
+        }
+
+        void HowToFromPause()
+        {
+            audio.Play(Sfx.Click, 0f);
+            if (state == State.Mini && mini != null)
+                help.Show(Loc.T(mini.TitleKey), MiniRows(mini), Loc.T("back"), "", null);
+            else
+                help.Show(Loc.T(level.NameKey), LevelRows(level), Loc.T("back"), "", null);
+        }
+
+        // ---------------- how-to-play cards ----------------
+
+        static bool Touch => Application.isMobilePlatform;
+        static Sprite Key(string name) => Art.Get("Keys/" + name);
+        static Sprite[] Keys(params string[] names) => System.Array.ConvertAll(names, Key);
+        const string BoostIcons = "♥≈↔◆";
+
+        static List<BriefRow> LevelRows(LevelSpec l)
+        {
+            var rows = new List<BriefRow>();
+            if (l.Lanes == 1)
+            {
+                rows.Add(new BriefRow(Loc.T(Touch ? "brief_hold_touch" : "brief_hold"),
+                                      Touch ? Keys("touch_tap_hold") : Keys("keyboard_space", "mouse_left")));
+                rows.Add(new BriefRow(Loc.T("brief_release"), gauge: true));
+                rows.Add(l.Number == 1
+                    ? new BriefRow(Loc.T("brief_minis"), iconText: BoostIcons)
+                    : new BriefRow(Loc.T("brief_coal"), iconText: "!"));
+                rows.Add(new BriefRow(Loc.T("brief_teeth"), iconText: "●●●"));
+            }
+            else
+            {
+                rows.Add(new BriefRow(Loc.T(Touch ? "brief_left_touch" : "brief_left"),
+                                      Touch ? Keys("touch_tap_hold") : Keys("keyboard_f", "mouse_left")));
+                rows.Add(new BriefRow(Loc.T(Touch ? "brief_right_touch" : "brief_right"),
+                                      Touch ? Keys("touch_tap_hold") : Keys("keyboard_j", "mouse_right")));
+                rows.Add(new BriefRow(Loc.T("brief_two_gauges"), gauge: true));
+                rows.Add(new BriefRow(Loc.T("brief_teeth_shared"), iconText: "●●●"));
+            }
+            return rows;
+        }
+
+        static List<BriefRow> MiniRows(IMiniGame g)
+        {
+            var tap = Touch ? Keys("touch_tap") : Keys("mouse_left");
+            return g switch
+            {
+                NutRain => new List<BriefRow>
+                {
+                    new(Loc.T("brief_rain_tap"), tap),
+                    new(Loc.T("brief_gifts"), iconText: BoostIcons),
+                    new(Loc.T("brief_rain_coal"), iconText: "!"),
+                },
+                MouseHoles => new List<BriefRow>
+                {
+                    new(Loc.T("brief_mice_tap"), tap),
+                    new(Loc.T("brief_mice_gifts"), iconText: BoostIcons),
+                    new(Loc.T("brief_mice_soldier"), iconText: "!"),
+                },
+                _ => new List<BriefRow>
+                {
+                    new(Loc.T("brief_shell_watch"), new[] { Art.NutSprite("krakatuk") }),
+                    new(Loc.T("brief_shell_pick"), tap),
+                    new(Loc.T("brief_shell_wrong"), iconText: "!"),
+                },
+            };
+        }
+
         // Playtest helpers. TODO: remove before release (see PLAN.md).
         void DebugKeys()
         {
@@ -412,12 +557,12 @@ namespace Krakatuk
             board.DropIn(screenFit.HalfWidth);
             mini = MiniGames.Create(kind, level.Number, rng, board.HalfWidth - 0.8f, board.HalfHeight);
             if (mini is MouseHoles mice) miceView.Show(mice);
+            if (mini is ShellGame) shellView.Show();
             miniPhase = MiniPhase.Drop;
             state = State.Mini;
             rainView.SetActive(true);
             juice.SetTension(0f);
-            hud.Banner(Loc.T(mini.TitleKey), 2.2f);
-            hud.Hint(Loc.T(mini.HintKey));
+            hud.Hint("");
             audio.Play(Sfx.Wave, 0f);
         }
 
@@ -432,13 +577,20 @@ namespace Krakatuk
             switch (miniPhase)
             {
                 case MiniPhase.Drop:
-                    if (board.Ready) miniPhase = MiniPhase.Play;
+                    if (!board.Ready) break;
+                    miniPhase = MiniPhase.Brief;
+                    brief.Show(Loc.T(mini.TitleKey), MiniRows(mini), Loc.T("lets_go"), Loc.T("brief_note_mini"), BeginMini, autoStart: 5f);
+                    break;
+
+                case MiniPhase.Brief:
                     break;
 
                 case MiniPhase.Play:
                     mini.Tick(Time.deltaTime);
                     var pointer = Pointer.current;
-                    if (pointer != null && pointer.press.wasPressedThisFrame) OnTap(pointer.position.ReadValue());
+                    if (pointer != null && pointer.press.wasPressedThisFrame &&
+                        !(UnityEngine.EventSystems.EventSystem.current?.IsPointerOverGameObject() ?? false))
+                        OnTap(pointer.position.ReadValue());
                     if (state != State.Mini) return;
                     if (mini.IsDone) FinishMini();
                     break;
@@ -450,11 +602,19 @@ namespace Krakatuk
 
             if (mini is NutRain rain) rainView.Render(rain);
             else if (mini is MouseHoles mice) miceView.Render(mice);
+            else if (mini is ShellGame shell) shellView.Render(shell);
             hud.Render(session, runCoins);
         }
 
-        // Mouse holes live on the board (local y), the nut rain in world space.
-        float MiniOffsetY => mini is MouseHoles ? board.Center : 0f;
+        void BeginMini()
+        {
+            if (state != State.Mini) return;
+            miniPhase = MiniPhase.Play;
+            hud.Hint(Loc.T(mini.HintKey));
+        }
+
+        // Mouse holes and cups live on the board (local y), the nut rain in world space.
+        float MiniOffsetY => mini is MouseHoles or ShellGame ? board.Center : 0f;
 
         void OnTap(Vector2 screen)
         {
@@ -469,12 +629,13 @@ namespace Krakatuk
                 case MiniKind.Good:
                     session.AddScore(hit.Points);
                     runCoins++;
+                    if (mini is ShellGame) hud.Feedback(Loc.T("fb_shell_right"), Ui.Gold);
                     audio.Play(Sfx.Crack);
                     juice.Feedback(FeelTier.Small, pos, color);
                     break;
                 case MiniKind.Hazard:
                     audio.Play(Sfx.Crush);
-                    hud.Feedback(Loc.T(hit.Look == "soldier" ? "fb_soldier" : "fb_coal"), Ui.Red);
+                    hud.Feedback(Loc.T(hit.Look switch { "soldier" => "fb_soldier", "cup" => "fb_shell_wrong", _ => "fb_coal" }), Ui.Red);
                     juice.Feedback(FeelTier.Large, pos, color, bad: true);
                     if (session.Damage() == SessionEvent.Lost)
                     {
@@ -495,6 +656,7 @@ namespace Krakatuk
         static Color MiniDebris(string look) => look switch
         {
             "mouse" or "soldier" or "gift" => MiceView.DebrisColor(look),
+            "cup" => Ui.Red,
             _ => Art.Look(look).Debris,
         };
 
@@ -527,6 +689,8 @@ namespace Krakatuk
             mini = null;
             rainView.Clear();
             miceView.Hide();
+            shellView.Hide();
+            if (state == State.Mini || state == State.Result) brief.Hide();
             board.HideNow();
         }
     }

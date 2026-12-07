@@ -13,7 +13,14 @@ namespace Krakatuk
         public static Font MainFont => font ??= Resources.Load<Font>("Fonts/Inter-SemiBold")
                                             ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
+        static Font titleFont;
+        /// <summary>Festive display font (Lobster, OFL 1.1): ru/kk/en letters, no symbol glyphs (♥ ◆ ●).</summary>
+        public static Font TitleFont => titleFont ??= Resources.Load<Font>("Fonts/Lobster-Regular") ?? MainFont;
+
         public static readonly Color Cream = new(0.95f, 0.9f, 0.78f);
+        public static readonly Color Paper = new(0.97f, 0.92f, 0.82f);
+        public static readonly Color Ink = new(0.23f, 0.14f, 0.09f);
+        public static readonly Color DeepRed = new(0.5f, 0.07f, 0.1f);
         public static readonly Color Gold = new(0.91f, 0.7f, 0.23f);
         public static readonly Color Red = new(0.7f, 0.13f, 0.16f);
         public static readonly Color Shade = new(0.08f, 0.04f, 0.05f, 0.85f);
@@ -50,6 +57,17 @@ namespace Krakatuk
             return rt;
         }
 
+        public static Text Title(string name, Transform parent, int size, Color color,
+                                 TextAnchor align, Vector2 anchor, Vector2 pos, Vector2 box)
+        {
+            var t = Label(name, parent, size, color, align, anchor, pos, box);
+            t.font = TitleFont;
+            var shadow = t.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.25f, 0.05f, 0.05f, 0.8f);
+            shadow.effectDistance = new Vector2(3f, -4f);
+            return t;
+        }
+
         public static Text Label(string name, Transform parent, int size, Color color,
                                  TextAnchor align, Vector2 anchor, Vector2 pos, Vector2 box)
         {
@@ -71,8 +89,76 @@ namespace Krakatuk
             return t;
         }
 
+        static Sprite rounded;
+        /// <summary>White rounded rectangle, 9-sliced: panels and buttons get soft corners.</summary>
+        public static Sprite Rounded => rounded ??= MakeRounded(64, 22);
+
+        static Sprite MakeRounded(int px, int radius)
+        {
+            var tex = new Texture2D(px, px, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[px * px];
+            for (int y = 0; y < px; y++)
+            for (int x = 0; x < px; x++)
+            {
+                float dx = Mathf.Max(0f, Mathf.Max(radius - (x + 0.5f), x + 0.5f - (px - radius)));
+                float dy = Mathf.Max(0f, Mathf.Max(radius - (y + 0.5f), y + 0.5f - (px - radius)));
+                float d = Mathf.Sqrt(dx * dx + dy * dy);
+                pixels[y * px + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(radius - d + 0.5f) * 255));
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, px, px), new Vector2(0.5f, 0.5f), 100f, 0,
+                                 SpriteMeshType.FullRect, new Vector4(radius, radius, radius, radius));
+        }
+
+        /// <summary>Rounded box: a dark outline, a gold border and the fill.</summary>
+        public static Image Box(string name, Transform parent, Vector2 pos, Vector2 size, Color fill,
+                                Color border, float borderWidth = 6f, Vector2? anchor = null)
+        {
+            var outline = RoundedImage(name, parent, pos, size, new Color(0.12f, 0.05f, 0.04f, 0.9f), anchor);
+            var gold = RoundedImage("Border", outline.transform, Vector2.zero, size - Vector2.one * 4f, border);
+            var inner = RoundedImage("Fill", gold.transform, Vector2.zero, size - Vector2.one * (4f + 2f * borderWidth), fill);
+            outline.raycastTarget = false;
+            gold.raycastTarget = false;
+            inner.raycastTarget = false;
+            return inner;
+        }
+
+        public static Image RoundedImage(string name, Transform parent, Vector2 pos, Vector2 size, Color color, Vector2? anchor = null)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = anchor ?? new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            var img = go.GetComponent<Image>();
+            img.sprite = Rounded;
+            img.type = Image.Type.Sliced;
+            img.pixelsPerUnitMultiplier = 1.6f;
+            img.color = color;
+            return img;
+        }
+
+        public static Image Icon(string name, Transform parent, Sprite sprite, Vector2 pos, float size)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = Vector2.one * size;
+            var img = go.GetComponent<Image>();
+            img.sprite = sprite;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        /// <summary>Festive button: shadow, gold rim, red fill with a gloss strip, Lobster label, hover/press bounce.</summary>
         public static Button Button(string name, Transform parent, Vector2 pos, Vector2 size,
-                                    out Text label, System.Action onClick)
+                                    out Text label, System.Action onClick, bool primary = true)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
@@ -80,16 +166,39 @@ namespace Krakatuk
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
-            go.GetComponent<Image>().color = Red;
+            var hit = go.GetComponent<Image>();
+            hit.color = Color.clear;   // invisible hit area; the visuals live in a child that scales
+
+            var visual = new GameObject("Visual", typeof(RectTransform)).transform as RectTransform;
+            visual.SetParent(rt, false);
+            visual.anchorMin = visual.anchorMax = visual.pivot = new Vector2(0.5f, 0.5f);
+            visual.sizeDelta = size;
+
+            RoundedImage("Shadow", visual, new Vector2(0f, -7f), size, new Color(0f, 0f, 0f, 0.45f)).raycastTarget = false;
+            var fill = Box("Face", visual, Vector2.zero, size, primary ? Red : DeepRed, Gold, 5f);
+            var gloss = RoundedImage("Gloss", fill.transform, new Vector2(0f, size.y * 0.2f),
+                                     new Vector2(size.x - 40f, size.y * 0.28f), new Color(1f, 1f, 1f, 0.12f));
+            gloss.raycastTarget = false;
+
             var btn = go.GetComponent<Button>();
+            btn.targetGraphic = fill;
+            btn.transition = Selectable.Transition.ColorTint;
             var colors = btn.colors;
-            colors.highlightedColor = new Color(1f, 0.85f, 0.85f);
-            colors.pressedColor = new Color(0.8f, 0.6f, 0.6f);
+            colors.highlightedColor = new Color(1.15f, 1.05f, 1f);
+            colors.pressedColor = new Color(0.8f, 0.65f, 0.65f);
+            colors.disabledColor = new Color(0.55f, 0.5f, 0.5f, 0.85f);
+            colors.colorMultiplier = 1.2f;
             btn.colors = colors;
             btn.onClick.AddListener(() => onClick());
+            go.AddComponent<UiHover>().Init(visual, btn);
 
-            label = Label("Label", go.transform, 44, Cream, TextAnchor.MiddleCenter,
-                          new Vector2(0.5f, 0.5f), Vector2.zero, size);
+            label = Label("Label", visual, 44, Cream, TextAnchor.MiddleCenter,
+                          new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), size - new Vector2(30f, 0f));
+            label.font = TitleFont;
+            label.resizeTextForBestFit = true;
+            label.resizeTextMinSize = 18;
+            // Cap by height so the fit picks one line at a smaller size over two big lines.
+            label.resizeTextMaxSize = Mathf.Min(52, Mathf.RoundToInt(size.y * 0.42f));
             return btn;
         }
 

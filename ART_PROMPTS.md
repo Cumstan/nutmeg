@@ -142,3 +142,148 @@ Output: 1024x1024, transparent background.
 - Шахтёрская каска на Кракатуке (B, есть в промпте).
 - Надпись «Қарағанды» на коробке с подарком под ёлкой: накладываем TMP-текстом поверх фона, не генерируем.
 - В подсказке о Кракатуке: «Твёрдый, как карагандинский уголь».
+
+---
+
+# Итерация 3: Recraft
+
+**Генератор: Recraft** (recraft.ai). Стиль выбираем «Vector art» или «Digital illustration», в каждый промпт вставляем блок STYLE.
+- Прозрачный фон: после генерации нажимаем **Remove background**, скачиваем **PNG**. Шахматки быть не должно.
+- Референс стиля: `art_raw/nutcracker_A1.png`, загрузить в «Style / Image reference».
+- Сохранять в `art_raw/recraft/<имя>.png`. Имена файлов указаны в заголовках ниже.
+
+**Анимация кадрами не нужна.** Всё двигаем кодом, поэтому подвижные части генерируем отдельными картинками:
+| Вещь | Что двигается | Отдельные слои |
+|---|---|---|
+| Часы | маятник качается, стрелка крутится | `room_clock` (корпус без маятника и стрелок) + `room_clock_pendulum` |
+| Камин | огонь мерцает | `room_fireplace` (пустой очаг) + `room_fire` |
+| Гирлянда | лампочки мигают | `room_garland`: лампочки мигают свечением поверх, его рисует код |
+| Окно | снег падает | `room_window` (без снежинок, снег рисует код) |
+| Ёлка, звезда | лампочки мигают, звезда покачивается | `room_tree` без звезды + `room_star` |
+| Мышь, солдатик | выскакивают из норки | статичные картинки, «выскок» делает код масштабом |
+
+---
+
+## A3. Щелкунчик: только голова и челюсть, без тела → `nutcracker_head_B`
+```
+Game sprite: the HEAD ONLY of a classic wooden Nutcracker soldier toy, front view, symmetrical, no body, no neck, no shoulders. Tall black busby hat with gold trim and a gold plume, big determined eyes, red cheeks, white bushy moustache. The mouth is a wide rectangular opening, CLOSED, with a row of upper teeth and a row of lower teeth. Below the mouth a square wooden lower jaw block with a white beard, separated from the upper head by a perfectly straight horizontal dark gap across the whole face width, so the jaw can be cut off as a separate piece. Centered, generous empty margin around.
+[STYLE]
+Output: portrait 1024x1536, transparent background.
+```
+Нарезка скриптом по линии зазора: верх → `nutcracker_head`, низ (челюсть с бородой) → `nutcracker_jaw`.
+
+---
+
+## E. Комната Щелкунчика (все с прозрачным фоном, кроме E0)
+
+### E0. Пустая комната — фон → `room_bg` (без прозрачности)
+```
+Game background, cozy Victorian living room at night, straight-on view of one wall: deep red striped wallpaper, dark wooden wainscoting along the bottom third, dark polished wooden floor, warm dim lighting. EMPTY room: no furniture, no tree, no windows, no decorations, no people. Lower center slightly darker so characters stand out.
+[STYLE]
+Output: landscape 1920x1080, no transparency.
+```
+
+### E1. Гирлянда → `room_garland`
+```
+Game sprite: a long horizontal Christmas string of lights hanging in three gentle swags, dark green wire, round glowing bulbs in red, gold, green and blue, evenly spaced. Wide and thin, isolated.
+[STYLE]
+Output: 2048x256, transparent background.
+```
+
+### E2. Ковёр → `room_rug`
+```
+Game sprite: an oval Persian-style rug seen from a low front angle (flattened ellipse), deep red with a gold border and simple cream ornament, slight soft shadow. Isolated.
+[STYLE]
+Output: 1536x384, transparent background.
+```
+
+### E3. Окно → `room_window`
+```
+Game sprite: a tall wooden window with a cross-shaped frame and a wide sill, outside a dark blue winter night sky with a full moon and snowy rooftops far away. NO falling snowflakes. Isolated window only.
+[STYLE]
+Output: 768x1024, transparent background.
+```
+
+### E4. Подарки → `room_gifts`
+```
+Game sprite: a small pile of three wrapped Christmas presents: a big blue box, a medium red box, a small green box on top, each with a gold ribbon and bow. Isolated.
+[STYLE]
+Output: 768x640, transparent background.
+```
+
+### E5. Часы → `room_clock` + `room_clock_pendulum`
+```
+Game sprite: a tall wooden grandfather clock, front view, cream clock face with Roman numerals and NO hands, a glass window in the lower case showing an EMPTY dark interior (no pendulum). Isolated.
+[STYLE]
+Output: 512x1280, transparent background.
+```
+```
+Game sprite: a single brass clock pendulum: a thin vertical gold rod with a round shiny gold disc at the bottom, front view. Isolated.
+[STYLE]
+Output: 256x768, transparent background.
+```
+
+### E6. Камин → `room_fireplace` + `room_fire`
+```
+Game sprite: a classic stone fireplace with a dark wooden mantel shelf, front view, the hearth opening is EMPTY and dark (no fire, no logs). Isolated.
+[STYLE]
+Output: 1024x896, transparent background.
+```
+```
+Game sprite: a cozy fire on two crossed logs, bright orange and yellow flames, front view. Isolated.
+[STYLE]
+Output: 512x512, transparent background.
+```
+
+### E7. Ёлка → `room_tree`
+```
+Game sprite: a full decorated Christmas tree in a red pot, front view, symmetrical cone shape, dark green layered branches, red and gold glass balls, small warm lights. NO star or topper on the top — the top is a bare tip. Isolated.
+[STYLE]
+Output: 1024x1536, transparent background.
+```
+
+### E8. Звезда → `room_star`
+```
+Game sprite: a five-pointed gold Christmas tree star with a soft glow, front view. Isolated.
+[STYLE]
+Output: 512x512, transparent background.
+```
+
+---
+
+## F. Мини-игры
+
+### F1. Мышь из норки → `mini_mouse`
+```
+Game sprite: a mischievous grey mouse from the Mouse King's army peeking out, head and front paws only, front view, big round ears with pink inside, black beady eyes, pink nose, a tiny gold crown tilted on its head, sly grin. Isolated.
+[STYLE]
+Output: 512x512, transparent background.
+```
+
+### F2. Оловянный солдатик → `mini_soldier`
+```
+Game sprite: a friendly tin toy soldier, upper body only (from the waist up), front view, red coat with white crossed belts and gold buttons, tall black shako hat with a gold badge, rosy cheeks, holding a small drum. Cute and clearly friendly. Isolated.
+[STYLE]
+Output: 512x640, transparent background.
+```
+
+### F3. Подарок-буст, 4 цвета → `mini_gift_pink`, `mini_gift_blue`, `mini_gift_green`, `mini_gift_gold`
+```
+Game sprite: a single square wrapped Christmas present, front view, solid {pink | light blue | green | gold} wrapping paper, cream ribbon cross and a big bow on top, the center of the front face is plain and empty (an icon will be drawn there). Isolated.
+[STYLE]
+Output: 512x512, transparent background.
+```
+
+### F4. Норка → `mini_hole`
+```
+Game sprite: a mouse hole cut into a wooden board seen from a low front angle: a dark oval opening with a rough splintered wooden rim. Isolated.
+[STYLE]
+Output: 512x256, transparent background.
+```
+
+### F5. Доска для мини-игр → `mini_board`
+```
+Game sprite: a large horizontal wooden plank board made of five warm brown planks, framed with a thin gold rim and small gold nails in the corners, front view, flat, a little worn. Isolated.
+[STYLE]
+Output: 1920x1024, transparent background.
+```

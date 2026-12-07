@@ -35,12 +35,15 @@ namespace Krakatuk.Core
     public static class MiniGames
     {
         public const int PerfectBonus = 200, PerfectCoins = 5;
-        public const int Kinds = 2;
+        public const int Kinds = 3;
 
-        /// <summary>Creates mini-game number <paramref name="kind"/> (0 = nut rain, 1 = mouse holes).</summary>
+        /// <summary>Creates mini-game number <paramref name="kind"/> (0 = nut rain, 1 = mouse holes, 2 = shell game).</summary>
         public static IMiniGame Create(int kind, int level, System.Random rng, float halfWidth, float halfHeight) =>
-            kind % Kinds == 0
-                ? new NutRain(level, rng, halfWidth)
-                : new MouseHoles(level, rng, halfWidth, halfHeight);
+            (kind % Kinds) switch
+            {
+                0 => new NutRain(level, rng, halfWidth),
+                1 => new MouseHoles(level, rng, halfWidth, halfHeight),
+                _ => new ShellGame(level, rng, halfWidth),
+            };
     }
 }

@@ -8,7 +8,9 @@ using UnityEngine;
 public sealed class SpriteImport : AssetPostprocessor
 {
     public const float NutPpu = 240f;          // 316 px nut ≈ 1.3 world units
-    public const float NutcrackerPpu = 112f;   // 1024 px figure ≈ 9.1 world units
+    public const float NutcrackerPpu = 160f;   // 1024 px head ≈ 6.4 world units
+    // Head and jaw share one canvas; both pivot on the mouth line (tools/process_recraft.py prints it).
+    public const float NutcrackerCutPivot = 0.264f;
 
     void OnPreprocessTexture()
     {
@@ -21,7 +23,6 @@ public sealed class SpriteImport : AssetPostprocessor
         ti.filterMode = FilterMode.Bilinear;
         ti.wrapMode = TextureWrapMode.Clamp;
         ti.textureCompression = TextureImporterCompression.Compressed;
-        ti.maxTextureSize = 1024;
 
         var settings = new TextureImporterSettings();
         ti.ReadTextureSettings(settings);
@@ -30,13 +31,14 @@ public sealed class SpriteImport : AssetPostprocessor
         ti.SetTextureSettings(settings);
 
         string file = System.IO.Path.GetFileNameWithoutExtension(assetPath);
+        // Wide backdrops need more pixels; everything else stays small for the WebGL download.
+        ti.maxTextureSize = file is "room_bg" or "room_garland" or "mini_board" ? 2048 : 1024;
         bool nutcracker = file.StartsWith("nutcracker");
         ti.spritePixelsPerUnit = nutcracker ? NutcrackerPpu : NutPpu;
-        // Head hangs above the jaw line, jaw hangs below it: both pivot on the cut.
+        // Head and jaw pivot on the mouth line, so the jaw drops straight down from it.
         ti.spritePivot = file switch
         {
-            "nutcracker_head" => new Vector2(0.5f, 0f),
-            "nutcracker_jaw" => new Vector2(0.5f, 1f),
+            "nutcracker_head" or "nutcracker_jaw" => new Vector2(0.5f, NutcrackerCutPivot),
             _ => new Vector2(0.5f, 0.5f),
         };
     }

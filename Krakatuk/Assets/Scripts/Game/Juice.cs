@@ -39,6 +39,9 @@ namespace Krakatuk
             public float Spin, Life, MaxLife;
         }
 
+        /// <summary>While the pause menu is open a finishing hit-stop must not restart time.</summary>
+        public static bool Paused;
+
         /// <summary>Player setting 0..1 (0 = no camera motion).</summary>
         public static float ShakeStrength
         {
@@ -102,7 +105,7 @@ namespace Krakatuk
             int id = ++hitStopId;
             Time.timeScale = slow;
             yield return new WaitForSecondsRealtime(duration);
-            if (id == hitStopId) Time.timeScale = 1f;   // only the newest stop restores
+            if (id == hitStopId && !Paused) Time.timeScale = 1f;   // only the newest stop restores
         }
 
         public void ResetAll()

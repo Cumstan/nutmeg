@@ -90,34 +90,32 @@ namespace Krakatuk
         {
             var hole = new GameObject("Hole" + i).transform;
             hole.SetParent(root, false);
-            var rim = Shapes.Disc("Rim", hole, HoleRim, 1f, new Vector2(0f, -0.1f), 20);
-            rim.transform.localScale = new Vector3(1.9f, 0.75f, 1f);
-            var pit = Shapes.Disc("Pit", hole, Hole, 1f, new Vector2(0f, -0.1f), 21);
-            pit.transform.localScale = new Vector3(1.6f, 0.55f, 1f);
+            var holeSprite = Art.Get("mini_hole");
+            if (holeSprite != null)
+            {
+                var sr = new GameObject("HoleArt").AddComponent<SpriteRenderer>();
+                sr.transform.SetParent(hole, false);
+                sr.sprite = holeSprite;
+                sr.sortingOrder = 21;
+                sr.transform.localPosition = new Vector3(0f, -0.1f, 0f);
+                sr.transform.localScale = Vector3.one * (2.2f / holeSprite.bounds.size.x);
+            }
+            else
+            {
+                var rim = Shapes.Disc("Rim", hole, HoleRim, 1f, new Vector2(0f, -0.1f), 20);
+                rim.transform.localScale = new Vector3(1.9f, 0.75f, 1f);
+                var pit = Shapes.Disc("Pit", hole, Hole, 1f, new Vector2(0f, -0.1f), 21);
+                pit.transform.localScale = new Vector3(1.6f, 0.55f, 1f);
+            }
 
             var slot = new Slot { Hole = hole };
 
-            // Mouse: grey head with ears, eyes and a pink nose.
             slot.Mouse = Group("Mouse", hole);
-            Shapes.Disc("EarL", slot.Mouse, Fur, 0.55f, new Vector2(-0.45f, 0.45f), 22);
-            Shapes.Disc("EarR", slot.Mouse, Fur, 0.55f, new Vector2(0.45f, 0.45f), 22);
-            Shapes.Disc("InL", slot.Mouse, Pink, 0.3f, new Vector2(-0.45f, 0.45f), 23);
-            Shapes.Disc("InR", slot.Mouse, Pink, 0.3f, new Vector2(0.45f, 0.45f), 23);
-            Shapes.Disc("Head", slot.Mouse, Fur, 1.15f, Vector2.zero, 23);
-            Shapes.Disc("EyeL", slot.Mouse, Color.black, 0.15f, new Vector2(-0.2f, 0.12f), 24);
-            Shapes.Disc("EyeR", slot.Mouse, Color.black, 0.15f, new Vector2(0.2f, 0.12f), 24);
-            Shapes.Disc("Nose", slot.Mouse, Pink, 0.18f, new Vector2(0f, -0.12f), 24);
-            Shapes.Tri("Crown", slot.Mouse, Ui.Gold, new Vector2(0.4f, 0.3f), new Vector2(0f, 0.62f), 24);
-
-            // Tin soldier: red coat, face, tall black shako with a gold badge.
             slot.Soldier = Group("Soldier", hole);
-            Shapes.Rect("Coat", slot.Soldier, Coat, new Vector2(0.85f, 0.7f), new Vector2(0f, -0.25f), 22);
-            Shapes.Rect("Belt", slot.Soldier, Color.white, new Vector2(0.85f, 0.1f), new Vector2(0f, -0.3f), 23);
-            Shapes.Disc("Face", slot.Soldier, Skin, 0.6f, new Vector2(0f, 0.3f), 23);
-            Shapes.Disc("EyeL", slot.Soldier, Color.black, 0.09f, new Vector2(-0.11f, 0.33f), 24);
-            Shapes.Disc("EyeR", slot.Soldier, Color.black, 0.09f, new Vector2(0.11f, 0.33f), 24);
-            Shapes.Rect("Shako", slot.Soldier, new Color(0.08f, 0.08f, 0.1f), new Vector2(0.5f, 0.55f), new Vector2(0f, 0.82f), 23);
-            Shapes.Disc("Badge", slot.Soldier, Ui.Gold, 0.16f, new Vector2(0f, 0.78f), 24);
+            bool mouseArt = SpriteCritter(slot.Mouse, "mini_mouse", 1.55f);
+            bool soldierArt = SpriteCritter(slot.Soldier, "mini_soldier", 1.75f);
+            if (!mouseArt) PrimitiveMouse(slot.Mouse);
+            if (!soldierArt) PrimitiveSoldier(slot.Soldier);
 
             // Gift: coloured box with a ribbon and the booster symbol.
             slot.Gift = Group("Gift", hole);
@@ -137,6 +135,49 @@ namespace Krakatuk
             mr.sharedMaterial = font.material;
             mr.sortingOrder = 24;
             return slot;
+        }
+
+        static bool SpriteCritter(Transform group, string name, float height)
+        {
+            var sprite = Art.Get(name);
+            if (sprite == null) return false;
+            var sr = new GameObject("Art").AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(group, false);
+            sr.sprite = sprite;
+            sr.sortingOrder = 22;
+            sr.transform.localScale = Vector3.one * (height / sprite.bounds.size.y);
+            sr.transform.localPosition = new Vector3(0f, height * 0.5f - 0.55f, 0f);
+            return true;
+        }
+
+        static void PrimitiveMouse(Transform mouse)
+        {
+            var slot = new Slot { Mouse = mouse };
+            // Mouse: grey head with ears, eyes and a pink nose.
+            Shapes.Disc("EarL", slot.Mouse, Fur, 0.55f, new Vector2(-0.45f, 0.45f), 22);
+            Shapes.Disc("EarR", slot.Mouse, Fur, 0.55f, new Vector2(0.45f, 0.45f), 22);
+            Shapes.Disc("InL", slot.Mouse, Pink, 0.3f, new Vector2(-0.45f, 0.45f), 23);
+            Shapes.Disc("InR", slot.Mouse, Pink, 0.3f, new Vector2(0.45f, 0.45f), 23);
+            Shapes.Disc("Head", slot.Mouse, Fur, 1.15f, Vector2.zero, 23);
+            Shapes.Disc("EyeL", slot.Mouse, Color.black, 0.15f, new Vector2(-0.2f, 0.12f), 24);
+            Shapes.Disc("EyeR", slot.Mouse, Color.black, 0.15f, new Vector2(0.2f, 0.12f), 24);
+            Shapes.Disc("Nose", slot.Mouse, Pink, 0.18f, new Vector2(0f, -0.12f), 24);
+            Shapes.Tri("Crown", slot.Mouse, Ui.Gold, new Vector2(0.4f, 0.3f), new Vector2(0f, 0.62f), 24);
+
+        }
+
+        static void PrimitiveSoldier(Transform soldier)
+        {
+            var slot = new Slot { Soldier = soldier };
+            // Tin soldier: red coat, face, tall black shako with a gold badge.
+            Shapes.Rect("Coat", slot.Soldier, Coat, new Vector2(0.85f, 0.7f), new Vector2(0f, -0.25f), 22);
+            Shapes.Rect("Belt", slot.Soldier, Color.white, new Vector2(0.85f, 0.1f), new Vector2(0f, -0.3f), 23);
+            Shapes.Disc("Face", slot.Soldier, Skin, 0.6f, new Vector2(0f, 0.3f), 23);
+            Shapes.Disc("EyeL", slot.Soldier, Color.black, 0.09f, new Vector2(-0.11f, 0.33f), 24);
+            Shapes.Disc("EyeR", slot.Soldier, Color.black, 0.09f, new Vector2(0.11f, 0.33f), 24);
+            Shapes.Rect("Shako", slot.Soldier, new Color(0.08f, 0.08f, 0.1f), new Vector2(0.5f, 0.55f), new Vector2(0f, 0.82f), 23);
+            Shapes.Disc("Badge", slot.Soldier, Ui.Gold, 0.16f, new Vector2(0f, 0.78f), 24);
+
         }
 
         static Transform Group(string name, Transform parent)

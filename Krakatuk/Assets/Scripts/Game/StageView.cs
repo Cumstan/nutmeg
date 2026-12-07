@@ -100,8 +100,9 @@ namespace Krakatuk
     public sealed class NutcrackerView
     {
         // Local layout (single-nutcracker level uses scale 1 at the origin).
-        const float FigureX = -2.2f, CutY = 1.0f;
-        const float OpenDrop = 1.15f, ClosedDrop = 0.12f;    // jaw gap at gauge 0 / 1
+        const float FigureX = -2.2f, CutY = -0.2f;          // head-only nutcracker: cut = mouth line
+        const float OpenDrop = 1.3f, ClosedDrop = 0.1f;     // jaw gap at gauge 0 / 1
+        const float MouthWidth = 2.1f;
         const float NutSize = 0.8f;
         const float GaugeX = 4.5f, GaugeBottom = -3f, GaugeHeight = 6f, GaugeWidth = 0.6f;
         const float SlamSeconds = 0.14f, PopSeconds = 0.28f, PopDelay = 0.22f, GhostSeconds = 0.45f;
@@ -125,12 +126,12 @@ namespace Krakatuk
             root = new GameObject(name).transform;
             root.SetParent(parent, false);
 
-            var glow = Shapes.Disc("Glow", root, new Color(1f, 0.75f, 0.35f, 0.07f), 9f, new Vector2(FigureX, 0.5f), -5);
+            var glow = Shapes.Disc("Glow", root, new Color(1f, 0.75f, 0.35f, 0.07f), 9f, new Vector2(FigureX, CutY + 1.5f), -5);
             glow.transform.localScale = new Vector3(9f, 9f, 1f);
 
             var head = MakeSprite("Head", Art.Get("nutcracker_head"), new Vector2(FigureX, CutY), 2);
             jaw = MakeSprite("Jaw", Art.Get("nutcracker_jaw"), new Vector2(FigureX, CutY - OpenDrop), 1);
-            mouth = Shapes.Rect("Mouth", root, Mouth, new Vector2(0.75f, OpenDrop), NutLocal, 0);
+            mouth = Shapes.Rect("Mouth", root, Mouth, new Vector2(MouthWidth, OpenDrop), NutLocal, 0);
             if (head.sprite == null)   // no art yet: greybox blocks
             {
                 head.sprite = jaw.sprite = Shapes.Square;
@@ -209,7 +210,7 @@ namespace Krakatuk
             float drop = Time.time < slamUntil ? 0f : Mathf.Lerp(OpenDrop, ClosedDrop, value);
             jaw.transform.localPosition = new Vector2(FigureX, CutY - drop);
             mouth.transform.localPosition = new Vector2(FigureX, CutY - drop / 2f);
-            mouth.transform.localScale = new Vector3(0.75f, drop, 1f);
+            mouth.transform.localScale = new Vector3(MouthWidth, drop, 1f);
 
             // Nut: squashed by the gauge, pops in after the previous one
             nut.enabled = spec != null;

@@ -26,6 +26,7 @@ namespace Krakatuk
         readonly SpriteRenderer[] planks = new SpriteRenderer[Planks];
         readonly SpriteRenderer[] seams = new SpriteRenderer[Planks - 1];
         readonly SpriteRenderer[] nails = new SpriteRenderer[4];
+        readonly SpriteRenderer art;   // mini_board sprite; primitives are the fallback
         Phase phase;
         float phaseStart;
         bool landed;
@@ -42,6 +43,18 @@ namespace Krakatuk
                 seams[i] = Shapes.Rect("Seam" + i, root, Seam, Vector2.one, Vector2.zero, 19);
             for (int i = 0; i < nails.Length; i++)
                 nails[i] = Shapes.Disc("Nail" + i, root, FrameGold, 0.22f, Vector2.zero, 19);
+            var sprite = Art.Get("mini_board");
+            if (sprite != null)
+            {
+                art = new GameObject("Art").AddComponent<SpriteRenderer>();
+                art.transform.SetParent(root, false);
+                art.sprite = sprite;
+                art.sortingOrder = 18;
+                goldRim.enabled = frame.enabled = false;
+                foreach (var r in planks) r.enabled = false;
+                foreach (var r in seams) r.enabled = false;
+                foreach (var r in nails) r.enabled = false;
+            }
             root.gameObject.SetActive(false);
         }
 
@@ -119,6 +132,12 @@ namespace Krakatuk
 
         void Layout(float width)
         {
+            if (art != null)
+            {
+                var size = art.sprite.bounds.size;
+                art.transform.localScale = new Vector3((width + 0.5f) / size.x, (Height + 0.5f) / size.y, 1f);
+                return;
+            }
             goldRim.transform.localScale = new Vector3(width + 0.5f, Height + 0.5f, 1f);
             frame.transform.localScale = new Vector3(width + 0.3f, Height + 0.3f, 1f);
             float plankH = (Height - 0.3f) / Planks;
