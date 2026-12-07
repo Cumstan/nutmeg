@@ -57,8 +57,7 @@ public static class BuildScript
         camGo.AddComponent<AudioListener>();
 
         var game = new GameObject("Game");
-        var bootstrap = System.Type.GetType("Bootstrap, Assembly-CSharp");
-        if (bootstrap != null) game.AddComponent(bootstrap);
+        game.AddComponent<Krakatuk.GameController>();
 
         EditorSceneManager.SaveScene(scene, MainScene);
     }

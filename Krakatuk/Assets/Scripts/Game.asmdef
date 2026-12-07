@@ -1,0 +1,6 @@
+{
+  "name": "Game",
+  "rootNamespace": "Krakatuk",
+  "references": ["Unity.InputSystem", "UnityEngine.UI"],
+  "autoReferenced": true
+}
