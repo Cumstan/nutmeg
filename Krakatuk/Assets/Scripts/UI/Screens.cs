@@ -7,10 +7,12 @@ namespace Krakatuk
     public sealed class TitleScreen
     {
         readonly GameObject root;
-        readonly Text title, subtitle, best, playLabel, langLabel;
+        readonly Text title, subtitle, best, playLabel, langLabel, soundLabel;
+        readonly AudioService audio;
 
-        public TitleScreen(Transform canvas, System.Action onPlay)
+        public TitleScreen(Transform canvas, AudioService audio, System.Action onPlay)
         {
+            this.audio = audio;
             var rt = Ui.Panel("Title", canvas, Ui.Shade);
             root = rt.gameObject;
             var center = new Vector2(0.5f, 0.5f);
@@ -19,7 +21,14 @@ namespace Krakatuk
             Ui.Button("Play", rt, new Vector2(0, -40), new Vector2(420, 120), out playLabel, onPlay);
             Ui.Button("Lang", rt, new Vector2(0, -200), new Vector2(420, 80), out langLabel, Loc.Next);
             langLabel.fontSize = 32;
-            best = Ui.Label("Best", rt, 40, Ui.Cream, TextAnchor.MiddleCenter, center, new Vector2(0, -330), new Vector2(1000, 60));
+            Ui.Button("Sound", rt, new Vector2(0, -300), new Vector2(420, 80), out soundLabel, () =>
+            {
+                audio.ToggleMute();
+                audio.Play(Sfx.Click);
+                Refresh();
+            });
+            soundLabel.fontSize = 32;
+            best = Ui.Label("Best", rt, 40, Ui.Cream, TextAnchor.MiddleCenter, center, new Vector2(0, -410), new Vector2(1000, 60));
             Loc.Changed += Refresh;
             Refresh();
         }
@@ -36,6 +45,7 @@ namespace Krakatuk
             subtitle.text = Loc.T("subtitle");
             playLabel.text = Loc.T("play");
             langLabel.text = Loc.T("lang");
+            soundLabel.text = Loc.T(audio.Muted ? "sound_off" : "sound_on");
             best.text = HighScore.Best > 0 ? Loc.T("best", HighScore.Best) : "";
         }
     }

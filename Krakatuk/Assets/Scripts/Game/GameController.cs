@@ -17,6 +17,8 @@ namespace Krakatuk
         TitleScreen title;
         Hud hud;
         ResultScreen result;
+        AudioService audio;
+        ScreenFit screenFit;
 
         bool armed;          // ignore a hold that started on a UI click until it is released
         int shownWave = -1;
@@ -25,11 +27,13 @@ namespace Krakatuk
         void Awake()
         {
             input = new HoldInput();
+            audio = new AudioService(transform);
             stage = new StageView(transform);
             var canvas = Ui.Canvas(transform).transform;
             hud = new Hud(canvas);
-            title = new TitleScreen(canvas, StartRun);
-            result = new ResultScreen(canvas, StartRun);
+            title = new TitleScreen(canvas, audio, OnPlayClicked);
+            result = new ResultScreen(canvas, OnPlayClicked);
+            screenFit = new ScreenFit(Camera.main, canvas);   // last: its overlay sits on top
             EnterTitle();
         }
 
@@ -41,6 +45,13 @@ namespace Krakatuk
             stage.SetVisible(false);
             hud.Show(false);
             title.Show(true);
+            audio.PlayMusic(Music.Menu);
+        }
+
+        void OnPlayClicked()
+        {
+            audio.Play(Sfx.Click);
+            StartRun();
         }
 
         void StartRun()
@@ -55,10 +66,12 @@ namespace Krakatuk
             stage.SetVisible(true);
             hud.Show(true);
             hud.Hint(Loc.T("hint_hold"));
+            audio.PlayMusic(Music.Game);
         }
 
         void Update()
         {
+            screenFit.Update();
             if (state != State.Playing) return;
 
             bool held = input.IsHeld;
@@ -85,11 +98,11 @@ namespace Krakatuk
         {
             switch (ev)
             {
-                case SessionEvent.Cracked:    hud.Feedback(Loc.T("fb_cracked"), Ui.Gold); break;
-                case SessionEvent.PartialHit: hud.Feedback(Loc.T("fb_partial"), Ui.Gold); break;
-                case SessionEvent.Under:      hud.Feedback(Loc.T("fb_under"), Ui.Cream); break;
-                case SessionEvent.Crushed:    hud.Feedback(Loc.T("fb_crushed"), Ui.Red); break;
-                case SessionEvent.TimedOut:   hud.Feedback(Loc.T("fb_timeout"), Ui.Cream); break;
+                case SessionEvent.Cracked:    hud.Feedback(Loc.T("fb_cracked"), Ui.Gold); audio.Play(Sfx.Crack); break;
+                case SessionEvent.PartialHit: hud.Feedback(Loc.T("fb_partial"), Ui.Gold); audio.Play(Sfx.Partial); break;
+                case SessionEvent.Under:      hud.Feedback(Loc.T("fb_under"), Ui.Cream); audio.Play(Sfx.Under); break;
+                case SessionEvent.Crushed:    hud.Feedback(Loc.T("fb_crushed"), Ui.Red); audio.Play(Sfx.Crush); break;
+                case SessionEvent.TimedOut:   hud.Feedback(Loc.T("fb_timeout"), Ui.Cream); audio.Play(Sfx.Timeout); break;
                 case SessionEvent.Won:
                 case SessionEvent.Lost:
                     EndRun();
@@ -102,7 +115,12 @@ namespace Krakatuk
             if (session.WaveIndex == shownWave) return;
             shownWave = session.WaveIndex;
             hud.Banner(Loc.T(session.CurrentWave.TitleKey), BannerSeconds);
-            if (shownWave > 0) hud.Hint("");
+            if (shownWave > 0)
+            {
+                hud.Hint("");
+                audio.Play(Sfx.Wave, 0f);
+            }
+            if (session.CurrentNut.IsBoss) audio.PlayMusic(Music.Boss);
         }
 
         // Wave 1 teaches the whole mechanic with context hints; later waves stay silent.
@@ -123,6 +141,8 @@ namespace Krakatuk
         {
             state = State.Result;
             bool record = HighScore.Submit(session.Score);
+            audio.Play(session.Won ? Sfx.Win : Sfx.Lose, 0f);
+            audio.PlayMusic(session.Won ? Music.Win : Music.Menu);
             stage.SetVisible(false);
             hud.Show(false);
             result.Show(session, record);

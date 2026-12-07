@@ -1,30 +1,33 @@
-# key;ru;kk;en   (kk/en filled in stage E5; empty = falls back to ru)
-title;Кракатук;;
-subtitle;Щелкунчик и самый твёрдый орех;;
-play;Играть;;
-again;Ещё раз;;
-lang;Язык: Русский;;
-best;Рекорд: {0};;
-score;Счёт: {0};;
-combo;Комбо ×{0};;
-teeth;Зубы: {0};;
-wave1;Волна 1 — лесные орехи;;
-wave2;Волна 2 — грецкие твёрже;;
-wave3;Волна 3 — миндаль быстрый, кокос бьётся дважды;;
-wave_boss;КРАКАТУК! Твёрдый, как карагандинский уголь.\n3 точных удара подряд;;
-hint_hold;Зажми и держи (мышь, пробел или палец) — челюсть сжимается;;
-hint_release;Отпусти, когда стрелка в зелёной зоне!;;
-hint_under;Слабовато! Держи дольше;;
-hint_over;Перебор — ядро раздавлено, минус зуб!;;
-hint_good;Отлично! Так держать;;
-fb_cracked;Хрусь!;;
-fb_partial;Ещё удар!;;
-fb_under;Слабо;;
-fb_crushed;Раздавил! −1 зуб;;
-fb_timeout;Укатился…;;
-win_title;Кракатук расколот!;;
-win_text;Принцесса Пирлипат спасена, а Щелкунчик снова принц.;;
-lose_title;Зубы кончились…;;
-lose_text;Мышиный король хохочет. Попробуй ещё раз!;;
-result_score;Счёт: {0}\nВремя: {1}\nРекорд: {2};;
-new_record;Новый рекорд!;;
+# key;ru;kk;en   (semicolon-separated; \n = line break; empty cell falls back to ru)
+title;Кракатук;Кракатук;Krakatuk
+subtitle;Щелкунчик и самый твёрдый орех;Щелкунчик және ең қатты жаңғақ;The Nutcracker and the Hardest Nut
+play;Играть;Ойнау;Play
+again;Ещё раз;Тағы да;Play again
+lang;Язык: Русский;Тіл: Қазақша;Language: English
+sound_on;Звук: вкл;Дыбыс: қосулы;Sound: on
+sound_off;Звук: выкл;Дыбыс: өшірулі;Sound: off
+rotate;Поверни телефон горизонтально;Телефонды көлденең бұрыңыз;Rotate your phone to landscape
+best;Рекорд: {0};Рекорд: {0};Best: {0}
+score;Счёт: {0};Ұпай: {0};Score: {0}
+combo;Комбо ×{0};Комбо ×{0};Combo ×{0}
+teeth;Зубы: {0};Тістер: {0};Teeth: {0}
+wave1;Волна 1 — лесные орехи;1-толқын — орман жаңғағы;Wave 1 — hazelnuts
+wave2;Волна 2 — грецкие твёрже;2-толқын — грек жаңғағы қаттырақ;Wave 2 — walnuts are harder
+wave3;Волна 3 — миндаль быстрый, кокос бьётся дважды;3-толқын — бадам жылдам, кокосқа екі соққы керек;Wave 3 — almonds are fast, coconuts take two hits
+wave_boss;КРАКАТУК! Твёрдый, как карагандинский уголь.\n3 точных удара подряд;КРАКАТУК! Қарағанды көміріндей қатты.\nҚатарынан 3 дәл соққы;KRAKATUK! Hard as Karaganda coal.\n3 precise hits in a row
+hint_hold;Зажми и держи (мышь, пробел или палец) — челюсть сжимается;Басып ұста (тінтуір, бос орын пернесі немесе саусақ) — жақ қысылады;Press and hold (mouse, space or finger) — the jaw squeezes
+hint_release;Отпусти, когда стрелка в зелёной зоне!;Көрсеткіш жасыл аймаққа жеткенде жібер!;Release when the needle is in the green zone!
+hint_under;Слабовато! Держи дольше;Әлсіз! Ұзағырақ ұста;Too weak! Hold longer
+hint_over;Перебор — ядро раздавлено, минус зуб!;Тым қатты — жаңғақтың іші жаншылды, бір тіс кетті!;Too hard — the kernel is crushed, you lose a tooth!
+hint_good;Отлично! Так держать;Керемет! Осылай жалғастыр;Great! Keep it up
+fb_cracked;Хрусь!;Шырт!;Crack!
+fb_partial;Ещё удар!;Тағы бір соққы!;One more hit!
+fb_under;Слабо;Әлсіз;Weak
+fb_crushed;Раздавил! −1 зуб;Жаншылды! −1 тіс;Crushed! −1 tooth
+fb_timeout;Укатился…;Домалап кетті…;Rolled away…
+win_title;Кракатук расколот!;Кракатук жарылды!;Krakatuk is cracked!
+win_text;Принцесса Пирлипат спасена, а Щелкунчик снова принц.;Пирлипат ханшайым құтқарылды, ал Щелкунчик қайтадан ханзада болды.;Princess Pirlipat is saved, and the Nutcracker is a prince again.
+lose_title;Зубы кончились…;Тістер таусылды…;Out of teeth…
+lose_text;Мышиный король хохочет. Попробуй ещё раз!;Тышқан патшасы күліп жатыр. Тағы байқап көр!;The Mouse King is laughing. Try again!
+result_score;Счёт: {0}\nВремя: {1}\nРекорд: {2};Ұпай: {0}\nУақыт: {1}\nРекорд: {2};Score: {0}\nTime: {1}\nBest: {2}
+new_record;Новый рекорд!;Жаңа рекорд!;New record!
