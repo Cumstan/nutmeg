@@ -1,33 +1,89 @@
 # key;ru;kk;en   (semicolon-separated; \n = line break; empty cell falls back to ru)
 title;Кракатук;Кракатук;Krakatuk
-subtitle;Щелкунчик и самый твёрдый орех;Щелкунчик және ең қатты жаңғақ;The Nutcracker and the Hardest Nut
-play;Играть;Ойнау;Play
-again;Ещё раз;Тағы да;Play again
-lang;Язык: Русский;Тіл: Қазақша;Language: English
+subtitle;Рождественская сказка о самом твёрдом орехе;Ең қатты жаңғақ туралы жаңажылдық ертегі;A Christmas tale of the hardest nut
+lang;Язык: русский;Тіл: қазақша;Language: English
 sound_on;Звук: вкл;Дыбыс: қосулы;Sound: on
 sound_off;Звук: выкл;Дыбыс: өшірулі;Sound: off
-rotate;Поверни телефон горизонтально;Телефонды көлденең бұрыңыз;Rotate your phone to landscape
-best;Рекорд: {0};Рекорд: {0};Best: {0}
-score;Счёт: {0};Ұпай: {0};Score: {0}
-combo;Комбо ×{0};Комбо ×{0};Combo ×{0}
+shake_on;Тряска: вкл;Шайқалу: қосулы;Screen shake: on
+shake_off;Тряска: выкл;Шайқалу: өшірулі;Screen shake: off
+rotate;Поверни телефон боком, так праздник поместится целиком;Телефонды жатқыз, сонда мереке толық сияды;Turn your phone sideways so the whole party fits
+best;рекорд {0};рекорд {0};best {0}
+locked;пока под замком;әзірге құлыптаулы;still under lock
+level_button;{0}. {1};{0}. {1};{0}. {1}
+level1;Сочельник;Мереке қарсаңы;Christmas Eve
+level2;Мышиный набег;Тышқандар шабуылы;The Mouse Raid
+level3;Полночь у ёлки;Шырша басындағы түн ортасы;Midnight by the Tree
+level_wave;Ур. {0} · волна {1} из {2};{0}-деңгей · {1}/{2}-толқын;Lv {0} · wave {1} of {2}
+wave_n;Волна {0}! Орехи на подходе;{0}-толқын! Жаңғақтар келе жатыр;Wave {0}! More nuts incoming
+score;Очки: {0};Ұпай: {0};Score: {0}
+combo;Серия ×{0};Серия ×{0};Streak ×{0}
 teeth;Зубы: {0};Тістер: {0};Teeth: {0}
-wave1;Волна 1 — лесные орехи;1-толқын — орман жаңғағы;Wave 1 — hazelnuts
-wave2;Волна 2 — грецкие твёрже;2-толқын — грек жаңғағы қаттырақ;Wave 2 — walnuts are harder
-wave3;Волна 3 — миндаль быстрый, кокос бьётся дважды;3-толқын — бадам жылдам, кокосқа екі соққы керек;Wave 3 — almonds are fast, coconuts take two hits
-wave_boss;КРАКАТУК! Твёрдый, как карагандинский уголь.\n3 точных удара подряд;КРАКАТУК! Қарағанды көміріндей қатты.\nҚатарынан 3 дәл соққы;KRAKATUK! Hard as Karaganda coal.\n3 precise hits in a row
-hint_hold;Зажми и держи (мышь, пробел или палец) — челюсть сжимается;Басып ұста (тінтуір, бос орын пернесі немесе саусақ) — жақ қысылады;Press and hold (mouse, space or finger) — the jaw squeezes
-hint_release;Отпусти, когда стрелка в зелёной зоне!;Көрсеткіш жасыл аймаққа жеткенде жібер!;Release when the needle is in the green zone!
-hint_under;Слабовато! Держи дольше;Әлсіз! Ұзағырақ ұста;Too weak! Hold longer
-hint_over;Перебор — ядро раздавлено, минус зуб!;Тым қатты — жаңғақтың іші жаншылды, бір тіс кетті!;Too hard — the kernel is crushed, you lose a tooth!
-hint_good;Отлично! Так держать;Керемет! Осылай жалғастыр;Great! Keep it up
+coins_hud;Монетки: {0};Тиындар: {0};Coins: {0}
+intro_walnut;Грецкий орех. Зелёная полоска уже, целься точнее;Грек жаңғағы. Жасыл жолақ тарлау, дәлірек көзде;Walnut. The green strip is thinner, aim well
+intro_almond;Миндаль! Шкала мчится, как сани с горки;Бадам! Шкала таудан сырғанаған шанадай зымырайды;Almond! The gauge races like a sled downhill
+intro_coconut;Кокос крепкий: расколи его в два удара;Кокос мықты: оны екі соққымен жар;Coconut is tough: crack it in two hits
+intro_pistachio;Фисташка хитрит: зелёная зона пляшет вверх-вниз;Пісте айлакер: жасыл аймақ жоғары-төмен билейді;Pistachio plays tricks: the green zone dances up and down
+intro_cedar;Кедровый орешек. Зона крошечная, торопиться некуда;Самырсын жаңғағы. Аймақ кішкентай, асықпа;Pine nut. Tiny zone, no need to rush
+intro_coal;Карагандинский уголёк! Не кусай, пусть катится мимо;Қарағанды көмірі! Тістеме, домалап өтіп кетсін;A lump of Karaganda coal! Don't bite, let it roll by
+intro_giant_coconut;БОСС: Кокос-великан\nТри точных удара подряд;БОСС: Алып кокос\nҚатарынан үш дәл соққы;BOSS: The Giant Coconut\nThree clean hits in a row
+intro_mouseking;БОСС: Орех Мышиного короля\nЧетыре удара подряд, а зона пляшет;БОСС: Тышқан патшасының жаңғағы\nҚатарынан төрт соққы, аймақ билейді;BOSS: The Mouse King's Nut\nFour hits in a row, and the zone dances
+intro_krakatuk;КРАКАТУК! Крепче карагандинского угля\nТри точных удара подряд;КРАКАТУК! Қарағанды көмірінен де қатты\nҚатарынан үш дәл соққы;KRAKATUK! Harder than Karaganda coal\nThree clean hits in a row
+intro_double_boss;ДВОЙНОЙ БОСС!\nКракатук слева, орех Мышиного короля справа;ҚОС БОСС!\nСолда Кракатук, оңда Тышқан патшасының жаңғағы;DOUBLE BOSS!\nKrakatuk on the left, the Mouse King's Nut on the right
+hint_hold;Зажми кнопку мыши, пробел или экран, и челюсть начнёт сжиматься;Тінтуірді, бос орын пернесін немесе экранды басып тұр, жақ қысыла бастайды;Hold the mouse, space or the screen and the jaw starts to squeeze
+hint_release;Отпускай, когда стрелка в зелёной зоне!;Көрсеткіш жасыл аймаққа кіргенде жібер!;Let go while the needle is in the green!
+hint_under;Слабовато, зуб потерян. Держи подольше;Әлсіздеу, бір тіс кетті. Ұзағырақ ұста;A bit weak, a tooth is gone. Hold longer
+hint_over;Пережал! Ядрышко в крошку, зуб потерян;Қатты қыстың! Дәні ұнтақ болды, бір тіс кетті;Too hard! The kernel crumbled and a tooth is gone
+hint_timeout;Орех укатился под ёлку, зуб потерян;Жаңғақ шыршаның астына домалап кетті, бір тіс кетті;The nut rolled under the tree and a tooth is gone
+hint_good;Хрусь! Помни: три промаха, и сказка закончится;Шырт! Есіңде болсын: үш қате, ертегі бітеді;Crack! Remember: three misses and the tale is over
+hint_two;Два Щелкунчика! Каждым управляй своей кнопкой;Екі Щелкунчик! Әрқайсысын өз батырмасымен басқар;Two Nutcrackers! Each one has its own button
+hint_two_touch;Два Щелкунчика! Левая половина экрана для левого, правая для правого;Екі Щелкунчик! Экранның сол жартысы сол жаққа, оң жартысы оң жаққа;Two Nutcrackers! Left half of the screen for the left one, right half for the right
+keys_left;F · левая кнопка;F · сол батырма;F · left mouse
+keys_right;J · правая кнопка;J · оң батырма;J · right mouse
+keys_left_touch;тап слева;сол жақты бас;tap left
+keys_right_touch;тап справа;оң жақты бас;tap right
 fb_cracked;Хрусь!;Шырт!;Crack!
-fb_partial;Ещё удар!;Тағы бір соққы!;One more hit!
-fb_under;Слабо;Әлсіз;Weak
-fb_crushed;Раздавил! −1 зуб;Жаншылды! −1 тіс;Crushed! −1 tooth
-fb_timeout;Укатился…;Домалап кетті…;Rolled away…
-win_title;Кракатук расколот!;Кракатук жарылды!;Krakatuk is cracked!
-win_text;Принцесса Пирлипат спасена, а Щелкунчик снова принц.;Пирлипат ханшайым құтқарылды, ал Щелкунчик қайтадан ханзада болды.;Princess Pirlipat is saved, and the Nutcracker is a prince again.
+fb_partial;Ещё разок!;Тағы бір рет!;Once more!
+fb_avoided;Катись, уголёк!;Домала, көмір!;Roll on, coal!
+fb_under;Слабо! −1 зуб;Әлсіз! −1 тіс;Too weak! −1 tooth
+fb_crushed;Пережал! −1 зуб;Қатты қыстың! −1 тіс;Too hard! −1 tooth
+fb_timeout;Укатился! −1 зуб;Домалап кетті! −1 тіс;Rolled away! −1 tooth
+fb_coal;Это уголь! −1 зуб;Бұл көмір! −1 тіс;That's coal! −1 tooth
+fb_soldier;Это же наш солдатик! −1 зуб;Бұл біздің сарбаз ғой! −1 тіс;That's our soldier! −1 tooth
+fb_shielded;Щит выручил!;Қалқан құтқарды!;The shield saved you!
+rain_title;Ореховый снегопад!;Жаңғақ қары!;Nut Snowfall!
+rain_hint;Лови орехи и подарки ♥ ≈ ↔ ◆, а уголь не трогай;Жаңғақтар мен сыйлықтарды ұста ♥ ≈ ↔ ◆, көмірге тиме;Catch nuts and gifts ♥ ≈ ↔ ◆, leave the coal alone
+mice_title;Мыши в норках!;Індегі тышқандар!;Mice in the holes!
+mice_hint;Щёлкай мышей и подарки. Оловянного солдатика не трогай, он за нас;Тышқандар мен сыйлықтарды бас. Қалайы сарбазға тиме, ол біз жақта;Tap the mice and gifts. Spare the tin soldier, he's on our side
+mini_perfect;Идеально! +200 и 5 монеток;Мінсіз! +200 және 5 тиын;Perfect! +200 and 5 coins
+boost_heal;♥ Зуб вырос обратно!;♥ Тіс қайта шықты!;♥ A tooth grew back!
+boost_slow;≈ Шкала притормозит на 3 ореха;≈ 3 жаңғаққа шкала баяулайды;≈ The gauge slows down for 3 nuts
+boost_wide;↔ Зелёная зона шире на 3 ореха;↔ 3 жаңғаққа жасыл аймақ кеңейеді;↔ A wider green zone for 3 nuts
+boost_shield;◆ Щит простит один промах;◆ Қалқан бір қатені кешіреді;◆ The shield forgives one miss
+boost_slow_left;≈ Медленнее: {0};≈ Баяу: {0};≈ Slower: {0}
+boost_wide_left;↔ Шире: {0};↔ Кеңірек: {0};↔ Wider: {0}
+boost_shield_left;◆ Щит: {0};◆ Қалқан: {0};◆ Shield: {0}
+win_title;Уровень пройден!;Деңгей өтілді!;Level cleared!
+win_text;Щелкунчик шагает дальше. Впереди орехи покрепче;Щелкунчик алға басады. Алда қаттырақ жаңғақтар күтіп тұр;The Nutcracker marches on. Tougher nuts lie ahead
+final_title;Кракатук расколот!;Кракатук жарылды!;Krakatuk is cracked!
+final_text;Принцесса Пирлипат спасена, а Щелкунчик снова принц. С праздником!;Пирлипат ханшайым құтқарылды, ал Щелкунчик қайтадан ханзада. Мерекеңмен!;Princess Pirlipat is saved and the Nutcracker is a prince again. Happy holidays!
 lose_title;Зубы кончились…;Тістер таусылды…;Out of teeth…
-lose_text;Мышиный король хохочет. Попробуй ещё раз!;Тышқан патшасы күліп жатыр. Тағы байқап көр!;The Mouse King is laughing. Try again!
-result_score;Счёт: {0}\nВремя: {1}\nРекорд: {2};Ұпай: {0}\nУақыт: {1}\nРекорд: {2};Score: {0}\nTime: {1}\nBest: {2}
+lose_text;Мышиный король хихикает под ёлкой. Покажи ему ещё раз!;Тышқан патшасы шырша астында күліп отыр. Оған тағы бір көрсет!;The Mouse King is giggling under the tree. Show him again!
+result_score;Очки: {0}\nВремя: {1}\nРекорд уровня: {2}\nМонетки: +{3};Ұпай: {0}\nУақыт: {1}\nДеңгей рекорды: {2}\nТиындар: +{3};Score: {0}\nTime: {1}\nLevel best: {2}\nCoins: +{3}
 new_record;Новый рекорд!;Жаңа рекорд!;New record!
+next_level;Дальше!;Әрі қарай!;Onward!
+again;Ещё раз;Тағы бір рет;Play again
+menu;В меню;Мәзірге;Menu
+room_button;Комната Щелкунчика · монетки: {0};Щелкунчиктің бөлмесі · тиындар: {0};The Nutcracker's room · coins: {0}
+room_title;Комната Щелкунчика;Щелкунчиктің бөлмесі;The Nutcracker's Room
+coins_total;Монетки: {0};Тиындар: {0};Coins: {0}
+room_price;{0} · {1} монеток;{0} · {1} тиын;{0} · {1} coins
+room_owned;{0} · уже дома;{0} · үйде бар;{0} · at home
+back;Назад;Артқа;Back
+room_garland;Гирлянда;Гирлянда;Fairy lights
+room_rug;Пушистый ковёр;Жұмсақ кілем;Fluffy rug
+room_window;Окно со снегопадом;Қар жауған терезе;Snowy window
+room_gifts;Гора подарков;Сыйлықтар үйіндісі;Pile of presents
+room_clock;Часы с маятником;Маятникті сағат;Pendulum clock
+room_fireplace;Камин;Камин;Fireplace
+room_tree;Ёлка;Шырша;Christmas tree
+room_star;Звезда на ёлку;Шыршаның жұлдызы;Star for the tree

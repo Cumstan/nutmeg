@@ -1,0 +1,150 @@
+using Krakatuk.Core;
+using UnityEngine;
+
+namespace Krakatuk
+{
+    /// <summary>Draws MouseHoles on the board: holes, and a mouse / tin soldier / gift per hole. Orders 20–24.</summary>
+    public sealed class MiceView
+    {
+        static readonly Color Hole = new(0.12f, 0.06f, 0.04f);
+        static readonly Color HoleRim = new(0.35f, 0.2f, 0.1f);
+        static readonly Color Fur = new(0.6f, 0.6f, 0.66f);
+        static readonly Color Pink = new(0.95f, 0.6f, 0.65f);
+        static readonly Color Coat = new(0.78f, 0.12f, 0.15f);
+        static readonly Color Skin = new(0.96f, 0.82f, 0.7f);
+
+        readonly Transform root;
+        readonly Slot[] slots = new Slot[6];
+        readonly Font font;
+
+        sealed class Slot
+        {
+            public Transform Hole, Mouse, Soldier, Gift;
+            public SpriteRenderer GiftBox;
+            public TextMesh GiftIcon;
+        }
+
+        public MiceView(Transform parent, Font font)
+        {
+            this.font = font;
+            root = new GameObject("Mice").transform;
+            root.SetParent(parent, false);
+            for (int i = 0; i < slots.Length; i++) slots[i] = MakeSlot(i);
+            root.gameObject.SetActive(false);
+        }
+
+        /// <summary>The view is parented to the board, so holes ride down with it.</summary>
+        public void Show(MouseHoles game)
+        {
+            root.gameObject.SetActive(true);
+            root.localPosition = Vector3.zero;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                var (x, y) = game.Holes[i];
+                slots[i].Hole.localPosition = new Vector3(x, y, 0f);
+                foreach (var t in new[] { slots[i].Mouse, slots[i].Soldier, slots[i].Gift })
+                    t.gameObject.SetActive(false);
+            }
+        }
+
+        public void Render(MouseHoles game)
+        {
+            foreach (var s in slots)
+            {
+                s.Mouse.gameObject.SetActive(false);
+                s.Soldier.gameObject.SetActive(false);
+                s.Gift.gameObject.SetActive(false);
+            }
+            foreach (var c in game.Critters)
+            {
+                var slot = slots[c.Hole];
+                var t = c.Kind switch
+                {
+                    CritterKind.Mouse => slot.Mouse,
+                    CritterKind.Soldier => slot.Soldier,
+                    _ => slot.Gift,
+                };
+                if (c.Kind == CritterKind.Gift)
+                {
+                    var kind = (RainKind)((int)RainKind.Heal + (int)c.Boost);
+                    slot.GiftBox.color = RainView.BoostColor(kind);
+                    slot.GiftIcon.text = RainView.BoostIcon(kind);
+                }
+                float h = c.Height;
+                t.gameObject.SetActive(h > 0.01f);
+                t.localScale = new Vector3(0.6f + 0.4f * h, h, 1f);
+                t.localPosition = new Vector3(0f, 0.4f * h, 0f);
+            }
+        }
+
+        public void Hide() => root.gameObject.SetActive(false);
+
+        public static Color DebrisColor(string look) => look switch
+        {
+            "mouse" => Fur,
+            "soldier" => Coat,
+            _ => Ui.Gold,
+        };
+
+        Slot MakeSlot(int i)
+        {
+            var hole = new GameObject("Hole" + i).transform;
+            hole.SetParent(root, false);
+            var rim = Shapes.Disc("Rim", hole, HoleRim, 1f, new Vector2(0f, -0.1f), 20);
+            rim.transform.localScale = new Vector3(1.9f, 0.75f, 1f);
+            var pit = Shapes.Disc("Pit", hole, Hole, 1f, new Vector2(0f, -0.1f), 21);
+            pit.transform.localScale = new Vector3(1.6f, 0.55f, 1f);
+
+            var slot = new Slot { Hole = hole };
+
+            // Mouse: grey head with ears, eyes and a pink nose.
+            slot.Mouse = Group("Mouse", hole);
+            Shapes.Disc("EarL", slot.Mouse, Fur, 0.55f, new Vector2(-0.45f, 0.45f), 22);
+            Shapes.Disc("EarR", slot.Mouse, Fur, 0.55f, new Vector2(0.45f, 0.45f), 22);
+            Shapes.Disc("InL", slot.Mouse, Pink, 0.3f, new Vector2(-0.45f, 0.45f), 23);
+            Shapes.Disc("InR", slot.Mouse, Pink, 0.3f, new Vector2(0.45f, 0.45f), 23);
+            Shapes.Disc("Head", slot.Mouse, Fur, 1.15f, Vector2.zero, 23);
+            Shapes.Disc("EyeL", slot.Mouse, Color.black, 0.15f, new Vector2(-0.2f, 0.12f), 24);
+            Shapes.Disc("EyeR", slot.Mouse, Color.black, 0.15f, new Vector2(0.2f, 0.12f), 24);
+            Shapes.Disc("Nose", slot.Mouse, Pink, 0.18f, new Vector2(0f, -0.12f), 24);
+            Shapes.Tri("Crown", slot.Mouse, Ui.Gold, new Vector2(0.4f, 0.3f), new Vector2(0f, 0.62f), 24);
+
+            // Tin soldier: red coat, face, tall black shako with a gold badge.
+            slot.Soldier = Group("Soldier", hole);
+            Shapes.Rect("Coat", slot.Soldier, Coat, new Vector2(0.85f, 0.7f), new Vector2(0f, -0.25f), 22);
+            Shapes.Rect("Belt", slot.Soldier, Color.white, new Vector2(0.85f, 0.1f), new Vector2(0f, -0.3f), 23);
+            Shapes.Disc("Face", slot.Soldier, Skin, 0.6f, new Vector2(0f, 0.3f), 23);
+            Shapes.Disc("EyeL", slot.Soldier, Color.black, 0.09f, new Vector2(-0.11f, 0.33f), 24);
+            Shapes.Disc("EyeR", slot.Soldier, Color.black, 0.09f, new Vector2(0.11f, 0.33f), 24);
+            Shapes.Rect("Shako", slot.Soldier, new Color(0.08f, 0.08f, 0.1f), new Vector2(0.5f, 0.55f), new Vector2(0f, 0.82f), 23);
+            Shapes.Disc("Badge", slot.Soldier, Ui.Gold, 0.16f, new Vector2(0f, 0.78f), 24);
+
+            // Gift: coloured box with a ribbon and the booster symbol.
+            slot.Gift = Group("Gift", hole);
+            slot.GiftBox = Shapes.Rect("Box", slot.Gift, Color.white, new Vector2(1f, 0.9f), Vector2.zero, 22);
+            Shapes.Rect("RibbonV", slot.Gift, Ui.Gold, new Vector2(0.14f, 0.9f), Vector2.zero, 23);
+            Shapes.Rect("RibbonH", slot.Gift, Ui.Gold, new Vector2(1f, 0.14f), new Vector2(0f, 0.2f), 23);
+            var iconGo = new GameObject("Icon");
+            iconGo.transform.SetParent(slot.Gift, false);
+            iconGo.transform.localPosition = new Vector3(0f, -0.15f, 0f);
+            slot.GiftIcon = iconGo.AddComponent<TextMesh>();
+            slot.GiftIcon.font = font;
+            slot.GiftIcon.fontSize = 96;
+            slot.GiftIcon.characterSize = 0.05f;
+            slot.GiftIcon.anchor = TextAnchor.MiddleCenter;
+            slot.GiftIcon.color = Color.white;
+            var mr = iconGo.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = font.material;
+            mr.sortingOrder = 24;
+            return slot;
+        }
+
+        static Transform Group(string name, Transform parent)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            t.gameObject.SetActive(false);
+            return t;
+        }
+    }
+}

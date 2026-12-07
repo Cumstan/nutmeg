@@ -1,151 +1,533 @@
+using System.Collections.Generic;
 using Krakatuk.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Krakatuk
 {
-    /// <summary>Entry point: Title → Playing → Result → Playing… Builds the whole scene from code.</summary>
+    /// <summary>
+    /// Entry point. Title ⇄ Room, Title → Playing ⇄ Mini → Result. Builds the whole scene from code.
+    /// Teeth are shared between the nutcrackers and the mini-games; coins go to the room shop.
+    /// </summary>
     public sealed class GameController : MonoBehaviour
     {
-        enum State { Title, Playing, Result }
+        enum State { Title, Room, Playing, Mini, Result }
+        enum MiniPhase { Drop, Play, Lift }
 
         const float BannerSeconds = 2.5f;
+        const float ResultDelay = 0.8f;      // let the final impact play before the result screen
 
         State state;
+        IReadOnlyList<LevelSpec> levels;
+        LevelSpec level;
         GameSession session;
+        readonly System.Random rng = new();
+        readonly HashSet<string> introduced = new();
+
+        IMiniGame mini;
+        MiniPhase miniPhase;
+        int minisLeft, nextMiniKind, runCoins;
+
         HoldInput input;
+        AudioService audio;
+        RoomView room;
         StageView stage;
+        BoardView board;
+        RainView rainView;
+        MiceView miceView;
         TitleScreen title;
+        RoomScreen roomScreen;
         Hud hud;
         ResultScreen result;
-        AudioService audio;
         ScreenFit screenFit;
+        Juice juice;
+        Camera cam;
 
-        bool armed;          // ignore a hold that started on a UI click until it is released
+        readonly bool[] armed = new bool[2];   // ignore a hold that started elsewhere until it is released
+        readonly string[] currentNutId = new string[2];
         int shownWave = -1;
         bool tutorialHolding;
 
         void Awake()
         {
+            cam = Camera.main;
+            levels = Balance.Levels();
             input = new HoldInput();
             audio = new AudioService(transform);
-            stage = new StageView(transform);
+            room = new RoomView(transform);
+            stage = new StageView(transform, Ui.MainFont);
+            rainView = new RainView(transform, Ui.MainFont);
+            board = new BoardView(transform);
+            miceView = new MiceView(board.Root, Ui.MainFont);
             var canvas = Ui.Canvas(transform).transform;
             hud = new Hud(canvas);
-            title = new TitleScreen(canvas, audio, OnPlayClicked);
-            result = new ResultScreen(canvas, OnPlayClicked);
-            screenFit = new ScreenFit(Camera.main, canvas);   // last: its overlay sits on top
+            juice = gameObject.AddComponent<Juice>();
+            juice.Init(cam, canvas);   // flash sits above HUD, below menus
+            title = new TitleScreen(canvas, levels, audio, OnLevelChosen, OnRoom);
+            roomScreen = new RoomScreen(canvas, OnBuy, OnMenu);
+            result = new ResultScreen(canvas, OnMenu);
+            screenFit = new ScreenFit(cam, canvas);   // last: its overlay sits on top
+            Loc.Changed += stage.RefreshLabels;
             EnterTitle();
         }
 
         void OnDestroy() => input?.Dispose();
 
+        // ---------------- flow ----------------
+
         void EnterTitle()
         {
             state = State.Title;
+            StopAllCoroutines();
+            juice.ResetAll();
+            ClearMini();
+            screenFit.RequireHalfWidth(0f);
+            juice.SetCameraX(0f);
             stage.SetVisible(false);
             hud.Show(false);
+            result.Hide();
+            roomScreen.Show(false);
             title.Show(true);
             audio.PlayMusic(Music.Menu);
         }
 
-        void OnPlayClicked()
+        void OnLevelChosen(int number)
         {
             audio.Play(Sfx.Click);
-            StartRun();
+            StartLevel(number);
         }
 
-        void StartRun()
+        void OnMenu()
         {
-            session = new GameSession(Balance.Waves());
+            audio.Play(Sfx.Click);
+            EnterTitle();
+        }
+
+        void OnRoom()
+        {
+            audio.Play(Sfx.Click);
+            state = State.Room;
+            title.Show(false);
+            roomScreen.Show(true);
+            // The shop column covers the left 40%: zoom out and shift so the whole room
+            // (x ≈ −8.6…8.6) sits in the right 60% of the screen.
+            screenFit.RequireHalfWidth(RoomHalfWidth / 0.6f);
+            screenFit.Update();
+            juice.SetCameraX(-0.4f * screenFit.HalfWidth);
+        }
+
+        const float RoomHalfWidth = 8.8f;
+
+        void OnBuy(string id)
+        {
+            if (!Wallet.TryBuy(id)) return;
+            room.Refresh();
+            audio.Play(Sfx.Win, 0f);
+            juice.AddTrauma(0.25f);
+        }
+
+        void StartLevel(int number)
+        {
+            StopAllCoroutines();
+            juice.ResetAll();
+            ClearMini();
+            level = levels[number - 1];
+            session = new GameSession(level.Waves, level.Lanes);
+            minisLeft = level.MiniGames;
+            nextMiniKind = rng.Next(MiniGames.Kinds);
+            runCoins = 0;
+            introduced.Clear();
             state = State.Playing;
-            armed = false;
+            armed[0] = armed[1] = false;
+            currentNutId[0] = currentNutId[1] = null;
             shownWave = -1;
             tutorialHolding = false;
+
+            juice.SetCameraX(0f);
+            screenFit.RequireHalfWidth(level.Lanes == 2 ? StageView.TwoLaneHalfWidth : 0f);
             title.Show(false);
             result.Hide();
+            stage.Configure(level.Lanes);
             stage.SetVisible(true);
+            stage.NewNut();
             hud.Show(true);
-            hud.Hint(Loc.T("hint_hold"));
+            hud.Hint(level.Number == 1 ? Loc.T("hint_hold") : level.Lanes == 2 ? Loc.T(Application.isMobilePlatform ? "hint_two_touch" : "hint_two") : "");
             audio.PlayMusic(Music.Game);
         }
+
+        void EndRun()
+        {
+            state = State.Result;
+            juice.SetTension(0f);
+            StartCoroutine(ShowResultAfterImpact());
+        }
+
+        System.Collections.IEnumerator ShowResultAfterImpact()
+        {
+            if (session.Won) runCoins += level.WinCoins;
+            Wallet.Add(runCoins);
+            bool record = Progress.Submit(level.Number, session.Score, session.Won, levels.Count);
+            audio.Play(session.Won ? Sfx.Win : Sfx.Lose, 0f);
+            yield return new WaitForSecondsRealtime(ResultDelay);
+            audio.PlayMusic(session.Won ? Music.Win : Music.Menu);
+            ClearMini();
+            stage.SetVisible(false);
+            hud.Show(false);
+
+            int number = level.Number;
+            System.Action next = session.Won && number < levels.Count
+                ? () => { audio.Play(Sfx.Click); StartLevel(number + 1); }
+                : null;
+            result.Show(session, level, record, runCoins, () => { audio.Play(Sfx.Click); StartLevel(number); }, next);
+        }
+
+        // ---------------- update ----------------
 
         void Update()
         {
             screenFit.Update();
-            if (state != State.Playing) return;
-
-            bool held = input.IsHeld;
-            if (!armed)
+            room.Tick();
+            DebugKeys();
+            switch (state)
             {
-                if (held) held = false;
-                else armed = true;
+                case State.Playing: UpdatePlaying(); break;
+                case State.Mini: UpdateMini(); break;
             }
-
-            var ev = session.Tick(Time.deltaTime, held);
-            // An auto-crush (gauge full) fires while still held: demand a release
-            // so the same press does not carry over into the next nut.
-            if (held && ev != SessionEvent.None) armed = false;
-            OnEvent(ev);
-            if (state != State.Playing) return;
-
-            AnnounceWave();
-            TutorialHints(held, ev);
-            stage.Render(session);
-            hud.Render(session);
         }
 
-        void OnEvent(SessionEvent ev)
+        bool HeldLane(int lane)
         {
-            switch (ev)
+            bool held = level.Lanes == 1 ? input.IsHeld : input.IsHeldLane(lane);
+            if (armed[lane]) return held;
+            if (!held) armed[lane] = true;
+            return false;
+        }
+
+        void UpdatePlaying()
+        {
+            bool held0 = HeldLane(0);
+            bool held1 = level.Lanes > 1 && HeldLane(1);
+
+            var events = session.Tick(Time.deltaTime, held0, held1);
+            bool nutFinished = false;
+            SessionEvent first = SessionEvent.None;
+            // Copy: OnEvent may end the run, and the list is reused by the session.
+            var batch = new List<LaneEvent>(events);
+            foreach (var e in batch)
             {
-                case SessionEvent.Cracked:    hud.Feedback(Loc.T("fb_cracked"), Ui.Gold); audio.Play(Sfx.Crack); break;
-                case SessionEvent.PartialHit: hud.Feedback(Loc.T("fb_partial"), Ui.Gold); audio.Play(Sfx.Partial); break;
-                case SessionEvent.Under:      hud.Feedback(Loc.T("fb_under"), Ui.Cream); audio.Play(Sfx.Under); break;
-                case SessionEvent.Crushed:    hud.Feedback(Loc.T("fb_crushed"), Ui.Red); audio.Play(Sfx.Crush); break;
-                case SessionEvent.TimedOut:   hud.Feedback(Loc.T("fb_timeout"), Ui.Cream); audio.Play(Sfx.Timeout); break;
+                // A result fired while still held (auto-crush, timeout): demand a release so the
+                // same press does not carry over into the next nut.
+                if (e.Lane == 0 ? held0 : held1) armed[e.Lane] = false;
+                if (first == SessionEvent.None && e.Lane == 0) first = e.Event;
+                nutFinished |= NutFinished(e.Event);
+                OnEvent(e);
+                if (state != State.Playing) return;
+            }
+
+            float tension = 0f;
+            for (int i = 0; i < level.Lanes; i++)
+            {
+                var lane = session.Lanes[i];
+                bool held = i == 0 ? held0 : held1;
+                if (held && !lane.Done) tension = Mathf.Max(tension, (lane.Meter.Value - 0.8f) / 0.2f);
+            }
+            juice.SetTension(tension);
+            AnnounceWaveAndNut();
+            TutorialHints(held0, first);
+            stage.Render(session);
+            hud.Render(session, runCoins);
+
+            if (nutFinished) MaybeStartMini();
+        }
+
+        static bool NutFinished(SessionEvent ev) => ev is SessionEvent.Cracked or SessionEvent.Avoided
+            or SessionEvent.Crushed or SessionEvent.TimedOut or SessionEvent.BitCoal or SessionEvent.Shielded;
+
+        void OnEvent(LaneEvent e)
+        {
+            var nut = e.Nut;
+            int lane = e.Lane;
+            var pos = stage.NutPos(lane);
+            var debris = Art.Look(nut.Id).Debris;
+            switch (e.Event)
+            {
+                case SessionEvent.Cracked:
+                    hud.Feedback(Loc.T("fb_cracked"), Ui.Gold);
+                    audio.Play(Sfx.Crack);
+                    stage.Slam(lane);
+                    stage.NutDone(lane, nut.Id, cracked: true);
+                    juice.Feedback(nut.IsBoss ? FeelTier.Large : FeelTier.Medium, pos, debris);
+                    break;
+                case SessionEvent.PartialHit:
+                    hud.Feedback(Loc.T("fb_partial"), Ui.Gold);
+                    audio.Play(Sfx.Partial);
+                    stage.Slam(lane);
+                    juice.Feedback(FeelTier.Small, pos, debris);
+                    break;
+                case SessionEvent.Avoided:
+                    hud.Feedback(Loc.T("fb_avoided"), Ui.Gold);
+                    audio.Play(Sfx.Timeout);
+                    stage.NutDone(lane, nut.Id, cracked: false);
+                    break;
+                case SessionEvent.Under:
+                    hud.Feedback(Loc.T("fb_under"), Ui.Red);
+                    audio.Play(Sfx.Under);
+                    juice.Feedback(FeelTier.Small, pos, debris, bad: true);
+                    break;
+                case SessionEvent.Crushed:
+                    hud.Feedback(Loc.T("fb_crushed"), Ui.Red);
+                    audio.Play(Sfx.Crush);
+                    stage.Slam(lane);
+                    if (!nut.IsBoss) stage.NutDone(lane, nut.Id, cracked: false);
+                    juice.Feedback(FeelTier.Large, pos, debris, bad: true);
+                    break;
+                case SessionEvent.TimedOut:
+                    hud.Feedback(Loc.T("fb_timeout"), Ui.Red);
+                    audio.Play(Sfx.Timeout);
+                    stage.NutDone(lane, nut.Id, cracked: false);
+                    juice.AddTrauma(0.3f);
+                    break;
+                case SessionEvent.BitCoal:
+                    hud.Feedback(Loc.T("fb_coal"), Ui.Red);
+                    audio.Play(Sfx.Crush);
+                    stage.Slam(lane);
+                    stage.NutDone(lane, nut.Id, cracked: false);
+                    juice.Feedback(FeelTier.Large, pos, debris, bad: true);
+                    break;
+                case SessionEvent.Shielded:
+                    hud.Feedback(Loc.T("fb_shielded"), Ui.Gold);
+                    audio.Play(Sfx.Partial);
+                    stage.NutDone(lane, nut.Id, cracked: false);
+                    juice.Feedback(FeelTier.Small, pos, debris);
+                    break;
                 case SessionEvent.Won:
+                    stage.Slam(lane);
+                    stage.NutDone(lane, nut.Id, cracked: true);
+                    juice.Feedback(FeelTier.Large, pos, debris);
+                    EndRun();
+                    break;
                 case SessionEvent.Lost:
+                    stage.Slam(lane);
+                    juice.Feedback(FeelTier.Large, pos, debris, bad: true);
                     EndRun();
                     break;
             }
         }
 
-        void AnnounceWave()
+        void AnnounceWaveAndNut()
         {
-            if (session.WaveIndex == shownWave) return;
-            shownWave = session.WaveIndex;
-            hud.Banner(Loc.T(session.CurrentWave.TitleKey), BannerSeconds);
-            if (shownWave > 0)
+            if (session.WaveIndex != shownWave)
             {
-                hud.Hint("");
-                audio.Play(Sfx.Wave, 0f);
+                shownWave = session.WaveIndex;
+                bool boss = session.CurrentWave.IsBoss;
+                hud.Level(Loc.T("level_wave", level.Number, shownWave + 1, session.WaveCount));
+                if (shownWave > 0 || level.Number > 1)
+                {
+                    if (!boss) hud.Banner(shownWave == 0 ? Loc.T(level.NameKey) : Loc.T("wave_n", shownWave + 1), BannerSeconds);
+                    if (shownWave > 0) hud.Hint("");
+                    audio.Play(Sfx.Wave, 0f);
+                }
+                else hud.Banner(Loc.T(level.NameKey), BannerSeconds);
+                if (boss)
+                {
+                    audio.PlayMusic(Music.Boss);
+                    if (level.Lanes == 2) { hud.Banner(Loc.T("intro_double_boss"), BannerSeconds + 1f); MarkIntroduced(); return; }
+                }
             }
-            if (session.CurrentNut.IsBoss) audio.PlayMusic(Music.Boss);
+
+            // First appearance of a nut type in this run: explain it.
+            for (int i = 0; i < level.Lanes; i++)
+            {
+                var nut = session.Lanes[i].Current;
+                if (nut == null || nut.Id == currentNutId[i]) continue;
+                currentNutId[i] = nut.Id;
+                if (!introduced.Add(nut.Id)) continue;
+                string key = "intro_" + nut.Id;
+                string text = Loc.T(key);
+                if (text != key) hud.Banner(text, BannerSeconds + 0.5f);
+            }
         }
 
-        // Wave 1 teaches the whole mechanic with context hints; later waves stay silent.
+        // The double boss gets one combined banner instead of two that overwrite each other.
+        void MarkIntroduced()
+        {
+            for (int i = 0; i < level.Lanes; i++)
+            {
+                var nut = session.Lanes[i].Current;
+                if (nut == null) continue;
+                currentNutId[i] = nut.Id;
+                introduced.Add(nut.Id);
+            }
+        }
+
+        // Level 1, wave 1 teaches the whole mechanic with context hints.
         void TutorialHints(bool held, SessionEvent ev)
         {
-            if (session.WaveIndex != 0) return;
+            if (level.Number != 1 || session.WaveIndex != 0) return;
             switch (ev)
             {
-                case SessionEvent.Under:   hud.Hint(Loc.T("hint_under")); return;
+                case SessionEvent.Under: hud.Hint(Loc.T("hint_under")); return;
                 case SessionEvent.Crushed: hud.Hint(Loc.T("hint_over")); return;
+                case SessionEvent.TimedOut: hud.Hint(Loc.T("hint_timeout")); return;
                 case SessionEvent.Cracked: hud.Hint(Loc.T("hint_good")); return;
             }
             if (held && !tutorialHolding) hud.Hint(Loc.T("hint_release"));
             tutorialHolding = held;
         }
 
-        void EndRun()
+        // Playtest helpers. TODO: remove before release (see PLAN.md).
+        void DebugKeys()
         {
-            state = State.Result;
-            bool record = HighScore.Submit(session.Score);
-            audio.Play(session.Won ? Sfx.Win : Sfx.Lose, 0f);
-            audio.PlayMusic(session.Won ? Music.Win : Music.Menu);
-            stage.SetVisible(false);
-            hud.Show(false);
-            result.Show(session, record);
+            var kb = Keyboard.current;
+            if (kb == null) return;
+            if (kb.f9Key.wasPressedThisFrame && state == State.Playing) StartMini();
+            if (kb.f10Key.wasPressedThisFrame && state == State.Title)
+            {
+                PlayerPrefs.SetInt("unlocked", levels.Count);
+                title.Show(true);
+            }
+            if (kb.f11Key.wasPressedThisFrame && state is State.Title or State.Room) Wallet.Add(100);
+        }
+
+        // ---------------- mini-games on the board ----------------
+
+        void MaybeStartMini()
+        {
+            if (minisLeft <= 0 || session.IsOver || session.CurrentWave.IsBoss) return;
+            if (level.Number == 1 && session.WaveIndex == 0) return;   // not during the tutorial
+            int left = Mathf.Max(1, session.NutsLeftBeforeBoss);
+            // Spread the remaining mini-games over the remaining nuts; guaranteed by the last ones.
+            float chance = Mathf.Clamp01(1.4f * minisLeft / left);
+            if (rng.NextDouble() > chance) return;
+
+            minisLeft--;
+            StartMini();
+        }
+
+        void StartMini()
+        {
+            int kind = nextMiniKind;
+            nextMiniKind = (nextMiniKind + 1) % MiniGames.Kinds;   // alternate for variety
+
+            board.DropIn(screenFit.HalfWidth);
+            mini = MiniGames.Create(kind, level.Number, rng, board.HalfWidth - 0.8f, board.HalfHeight);
+            if (mini is MouseHoles mice) miceView.Show(mice);
+            miniPhase = MiniPhase.Drop;
+            state = State.Mini;
+            rainView.SetActive(true);
+            juice.SetTension(0f);
+            hud.Banner(Loc.T(mini.TitleKey), 2.2f);
+            hud.Hint(Loc.T(mini.HintKey));
+            audio.Play(Sfx.Wave, 0f);
+        }
+
+        void UpdateMini()
+        {
+            if (board.Tick())
+            {
+                juice.AddTrauma(0.55f);
+                audio.Play(Sfx.Under);
+            }
+
+            switch (miniPhase)
+            {
+                case MiniPhase.Drop:
+                    if (board.Ready) miniPhase = MiniPhase.Play;
+                    break;
+
+                case MiniPhase.Play:
+                    mini.Tick(Time.deltaTime);
+                    var pointer = Pointer.current;
+                    if (pointer != null && pointer.press.wasPressedThisFrame) OnTap(pointer.position.ReadValue());
+                    if (state != State.Mini) return;
+                    if (mini.IsDone) FinishMini();
+                    break;
+
+                case MiniPhase.Lift:
+                    if (board.Hidden) ResumeAfterMini();
+                    break;
+            }
+
+            if (mini is NutRain rain) rainView.Render(rain);
+            else if (mini is MouseHoles mice) miceView.Render(mice);
+            hud.Render(session, runCoins);
+        }
+
+        // Mouse holes live on the board (local y), the nut rain in world space.
+        float MiniOffsetY => mini is MouseHoles ? board.Center : 0f;
+
+        void OnTap(Vector2 screen)
+        {
+            Vector3 world = cam.ScreenToWorldPoint(new Vector3(screen.x, screen.y, -cam.transform.position.z));
+            float offset = MiniOffsetY;
+            if (!mini.TryHit(world.x, world.y - offset, out var hit)) return;
+
+            var pos = new Vector2(hit.X, hit.Y + offset);
+            var color = MiniDebris(hit.Look);
+            switch (hit.Kind)
+            {
+                case MiniKind.Good:
+                    session.AddScore(hit.Points);
+                    runCoins++;
+                    audio.Play(Sfx.Crack);
+                    juice.Feedback(FeelTier.Small, pos, color);
+                    break;
+                case MiniKind.Hazard:
+                    audio.Play(Sfx.Crush);
+                    hud.Feedback(Loc.T(hit.Look == "soldier" ? "fb_soldier" : "fb_coal"), Ui.Red);
+                    juice.Feedback(FeelTier.Large, pos, color, bad: true);
+                    if (session.Damage() == SessionEvent.Lost)
+                    {
+                        board.LiftOut();
+                        EndRun();
+                    }
+                    break;
+                case MiniKind.Boost:
+                    session.ApplyBoost(hit.Boost);
+                    audio.Play(Sfx.Partial, 0f);
+                    var kind = (RainKind)((int)RainKind.Heal + (int)hit.Boost);
+                    hud.Feedback(Loc.T("boost_" + hit.Boost.ToString().ToLowerInvariant()), RainView.BoostColor(kind));
+                    juice.Feedback(FeelTier.Small, pos, RainView.BoostColor(kind));
+                    break;
+            }
+        }
+
+        static Color MiniDebris(string look) => look switch
+        {
+            "mouse" or "soldier" or "gift" => MiceView.DebrisColor(look),
+            _ => Art.Look(look).Debris,
+        };
+
+        void FinishMini()
+        {
+            if (mini.Perfect)
+            {
+                session.AddScore(MiniGames.PerfectBonus);
+                runCoins += MiniGames.PerfectCoins;
+                hud.Feedback(Loc.T("mini_perfect"), Ui.Gold);
+                audio.Play(Sfx.Win, 0f);
+            }
+            hud.Hint("");
+            rainView.Clear();
+            rainView.SetActive(true);   // keep the dim until the board is gone
+            board.LiftOut();
+            miniPhase = MiniPhase.Lift;
+        }
+
+        void ResumeAfterMini()
+        {
+            ClearMini();
+            state = State.Playing;
+            armed[0] = armed[1] = false;   // a tap that ended the mini-game must not start a squeeze
+            stage.NewNut();
+        }
+
+        void ClearMini()
+        {
+            mini = null;
+            rainView.Clear();
+            miceView.Hide();
+            board.HideNow();
         }
     }
 }

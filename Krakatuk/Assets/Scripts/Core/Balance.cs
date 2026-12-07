@@ -5,45 +5,98 @@ namespace Krakatuk.Core
     /// <summary>All tunable numbers in one place. See PLAN.md → «Баланс».</summary>
     public static class Balance
     {
-        const float NutTime = 6f;
+        // ---- nuts (time limit is set per level) ----
 
-        public static NutSpec Hazel() => new()
-        {
-            Id = "hazel", ZoneCenter = 0.60f, ZoneWidth = 0.30f, FillSpeed = 0.6f,
-            Points = 100, TimeLimit = NutTime,
-        };
+        // Tutorial only: generous zone, calm gauge.
+        static NutSpec Starter() => new()
+        { Id = "hazel", ZoneCenter = 0.60f, ZoneWidth = 0.28f, FillSpeed = 0.65f, Points = 100, TimeLimit = 6f };
 
-        public static NutSpec Walnut() => new()
-        {
-            Id = "walnut", ZoneCenter = 0.635f, ZoneWidth = 0.17f, FillSpeed = 0.8f,
-            Points = 150, TimeLimit = NutTime,
-        };
+        static NutSpec Hazel(float t) => new()
+        { Id = "hazel", ZoneCenter = 0.62f, ZoneWidth = 0.20f, FillSpeed = 0.8f, Points = 100, TimeLimit = t };
 
-        public static NutSpec Almond() => new()
-        {
-            Id = "almond", ZoneCenter = 0.675f, ZoneWidth = 0.15f, FillSpeed = 1.3f,
-            Points = 200, TimeLimit = NutTime,
-        };
+        static NutSpec Walnut(float t) => new()
+        { Id = "walnut", ZoneCenter = 0.66f, ZoneWidth = 0.13f, FillSpeed = 0.95f, Points = 150, TimeLimit = t };
 
-        public static NutSpec Coconut() => new()
-        {
-            Id = "coconut", ZoneCenter = 0.60f, ZoneWidth = 0.20f, FillSpeed = 0.9f,
-            HitsRequired = 2, Points = 300, TimeLimit = NutTime,
-        };
+        static NutSpec Almond(float t) => new()
+        { Id = "almond", ZoneCenter = 0.70f, ZoneWidth = 0.12f, FillSpeed = 1.5f, Points = 200, TimeLimit = t };
 
-        public static NutSpec Krakatuk() => new()
-        {
-            Id = "krakatuk", ZoneCenter = 0.60f, ZoneWidth = 0.12f, FillSpeed = 1.0f,
-            HitsRequired = 3, SwingAmplitude = 0.2f, SwingSpeed = 1.5f,
-            Points = 1000, TimeLimit = 0f, IsBoss = true,
-        };
+        static NutSpec Coconut(float t) => new()
+        { Id = "coconut", ZoneCenter = 0.62f, ZoneWidth = 0.14f, FillSpeed = 1.05f, HitsRequired = 2, Points = 300, TimeLimit = t + 1f };
 
-        public static IReadOnlyList<WaveSpec> Waves() => new[]
+        // Zone drifts up and down: timing against a moving target.
+        static NutSpec Pistachio(float t) => new()
+        { Id = "pistachio", ZoneCenter = 0.58f, ZoneWidth = 0.12f, FillSpeed = 0.9f,
+          SwingAmplitude = 0.18f, SwingSpeed = 2.7f, Points = 250, TimeLimit = t };
+
+        // Tiny zone, slow gauge: patience and precision.
+        static NutSpec Cedar(float t) => new()
+        { Id = "cedar", ZoneCenter = 0.82f, ZoneWidth = 0.06f, FillSpeed = 0.55f, Points = 300, TimeLimit = t + 0.8f };
+
+        // Karaganda coal: do not bite, let it roll away.
+        static NutSpec Coal() => new()
+        { Id = "coal", ZoneCenter = 0.5f, ZoneWidth = 0f, FillSpeed = 1f, Points = 150, TimeLimit = 1.8f, IsDecoy = true };
+
+        // ---- bosses ----
+
+        static NutSpec GiantCoconut() => new()
+        { Id = "giant_coconut", ZoneCenter = 0.62f, ZoneWidth = 0.14f, FillSpeed = 1.05f,
+          HitsRequired = 3, Points = 800, IsBoss = true };
+
+        static NutSpec MouseKingNut(int hits) => new()
+        { Id = "mouseking", ZoneCenter = 0.60f, ZoneWidth = 0.12f, FillSpeed = 1.15f,
+          HitsRequired = hits, SwingAmplitude = 0.17f, SwingSpeed = 2.4f, Points = 1200, IsBoss = true };
+
+        static NutSpec Krakatuk() => new()
+        { Id = "krakatuk", ZoneCenter = 0.60f, ZoneWidth = 0.10f, FillSpeed = 1.2f,
+          HitsRequired = 3, SwingAmplitude = 0.22f, SwingSpeed = 2.0f, Points = 2000, IsBoss = true };
+
+        static WaveSpec W(params NutSpec[] nuts) => new() { Nuts = nuts };
+
+        // Two nutcrackers: left queue, right queue.
+        static WaveSpec W2(NutSpec[] left, NutSpec[] right) => new() { Nuts = left, Nuts2 = right };
+
+        public static IReadOnlyList<LevelSpec> Levels()
         {
-            new WaveSpec { TitleKey = "wave1", Nuts = new[] { Hazel(), Hazel(), Hazel() } },
-            new WaveSpec { TitleKey = "wave2", Nuts = new[] { Hazel(), Walnut(), Hazel(), Walnut(), Walnut() } },
-            new WaveSpec { TitleKey = "wave3", Nuts = new[] { Walnut(), Almond(), Coconut(), Almond(), Walnut(), Coconut() } },
-            new WaveSpec { TitleKey = "wave_boss", Nuts = new[] { Krakatuk() } },
-        };
+            const float t1 = 5f, t2 = 4.2f, t3 = 4.6f;   // L3 is slower per nut: two jaws at once
+            return new[]
+            {
+                new LevelSpec
+                {
+                    Number = 1, NameKey = "level1", MiniGames = 2, WinCoins = 10,
+                    Waves = new[]
+                    {
+                        W(Starter(), Starter(), Starter()),                                      // tutorial
+                        W(Hazel(t1), Walnut(t1), Hazel(t1), Walnut(t1), Almond(t1)),
+                        W(Walnut(t1), Almond(t1), Coconut(t1), Walnut(t1), Almond(t1), Coconut(t1)),
+                        W(GiantCoconut()),
+                    },
+                },
+                new LevelSpec
+                {
+                    Number = 2, NameKey = "level2", MiniGames = 3, WinCoins = 15,
+                    Waves = new[]
+                    {
+                        W(Walnut(t2), Almond(t2), Coal(), Pistachio(t2), Almond(t2), Walnut(t2)),
+                        W(Pistachio(t2), Coconut(t2), Coal(), Pistachio(t2), Almond(t2), Coal(), Walnut(t2)),
+                        W(Almond(t2), Pistachio(t2), Coal(), Coconut(t2), Pistachio(t2), Coal(), Almond(t2), Pistachio(t2)),
+                        W(MouseKingNut(4)),
+                    },
+                },
+                new LevelSpec
+                {
+                    Number = 3, NameKey = "level3", Lanes = 2, MiniGames = 3, WinCoins = 25,
+                    Waves = new[]
+                    {
+                        W2(new[] { Walnut(t3), Almond(t3), Walnut(t3) },
+                           new[] { Hazel(t3), Coal(), Pistachio(t3) }),
+                        W2(new[] { Pistachio(t3), Coal(), Cedar(t3), Almond(t3) },
+                           new[] { Almond(t3), Coconut(t3), Coal(), Walnut(t3) }),
+                        W2(new[] { Cedar(t3), Coconut(t3), Coal(), Pistachio(t3), Almond(t3) },
+                           new[] { Coal(), Pistachio(t3), Cedar(t3), Almond(t3), Coal() }),
+                        W2(new[] { Krakatuk() }, new[] { MouseKingNut(3) }),
+                    },
+                },
+            };
+        }
     }
 }

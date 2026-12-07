@@ -10,7 +10,7 @@ namespace Krakatuk
     {
         // The built-in LegacyRuntime font renders nothing on WebGL, so ship a real TTF.
         static Font font;
-        static Font DefaultFont => font ??= Resources.Load<Font>("Fonts/Inter-SemiBold")
+        public static Font MainFont => font ??= Resources.Load<Font>("Fonts/Inter-SemiBold")
                                             ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         public static readonly Color Cream = new(0.95f, 0.9f, 0.78f);
@@ -60,7 +60,7 @@ namespace Krakatuk
             rt.anchoredPosition = pos;
             rt.sizeDelta = box;
             var t = go.GetComponent<Text>();
-            t.font = DefaultFont;
+            t.font = MainFont;
             t.fontSize = size;
             t.color = color;
             t.alignment = align;

@@ -10,7 +10,8 @@ namespace Krakatuk
     public sealed class ScreenFit
     {
         const float MinHalfHeight = 5f;
-        const float MinHalfWidth = 5.6f;
+        const float DefaultHalfWidth = 5.6f;
+        float minHalfWidth = DefaultHalfWidth;
 
         readonly Camera cam;
         readonly GameObject rotateOverlay;
@@ -30,6 +31,15 @@ namespace Krakatuk
             rotateText.text = Loc.T("rotate");
         }
 
+        /// <summary>Visible half width needed by the current layout (two nutcrackers need more).</summary>
+        public void RequireHalfWidth(float halfWidth)
+        {
+            minHalfWidth = Mathf.Max(DefaultHalfWidth, halfWidth);
+            lastW = lastH = 0;   // force a refit
+        }
+
+        public float HalfWidth => cam.orthographicSize * cam.aspect;
+
         public void Update()
         {
             if (Screen.width == lastW && Screen.height == lastH) return;
@@ -37,7 +47,7 @@ namespace Krakatuk
             lastH = Screen.height;
 
             float aspect = (float)lastW / Mathf.Max(1, lastH);
-            cam.orthographicSize = Mathf.Max(MinHalfHeight, MinHalfWidth / aspect);
+            cam.orthographicSize = Mathf.Max(MinHalfHeight, minHalfWidth / aspect);
             rotateOverlay.SetActive(Application.isMobilePlatform && aspect < 1f);
         }
     }

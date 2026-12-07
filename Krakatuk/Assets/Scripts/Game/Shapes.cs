@@ -12,6 +12,14 @@ namespace Krakatuk
 
         public static Sprite Circle => circle ??= MakeCircle(128);
 
+        static Sprite triangle;
+        public static Sprite Triangle => triangle ??= MakeTriangle(128);
+
+        /// <summary>Isosceles triangle pointing up, base = width, centred on pos.</summary>
+        public static SpriteRenderer Tri(string name, Transform parent, Color color,
+                                         Vector2 size, Vector2 pos, int order = 0)
+            => Make(name, parent, Triangle, color, size, pos, order);
+
         public static SpriteRenderer Rect(string name, Transform parent, Color color,
                                           Vector2 size, Vector2 pos, int order = 0)
             => Make(name, parent, Square, color, size, pos, order);
@@ -32,6 +40,24 @@ namespace Krakatuk
             sr.color = color;
             sr.sortingOrder = order;
             return sr;
+        }
+
+        static Sprite MakeTriangle(int px)
+        {
+            var tex = new Texture2D(px, px, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
+            var pixels = new Color32[px * px];
+            for (int y = 0; y < px; y++)
+            {
+                float half = (1f - (y + 0.5f) / px) * px / 2f;     // half-width shrinks to the top
+                for (int x = 0; x < px; x++)
+                {
+                    float d = half - Mathf.Abs(x + 0.5f - px / 2f);
+                    pixels[y * px + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(d) * 255));
+                }
+            }
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, px, px), new Vector2(0.5f, 0.5f), px);
         }
 
         static Sprite MakeCircle(int px)
