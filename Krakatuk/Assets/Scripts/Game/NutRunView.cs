@@ -50,11 +50,8 @@ namespace Krakatuk
         float camX, heroBase, landSquash;
         bool wasGrounded = true;
 
-        // Boss: the giant's head + upper jaw (beam with teeth) move together; the gate blocks the way to the tree.
-        const float TeethRest = 3.9f, ToothLen = 1.0f, WarnLift = 0.7f;   // teeth bottom above the ground at rest
+        // Boss: the icicle storm under a ceiling beam; the gate blocks the way to the tree.
         Transform bossTop, gate;
-        readonly List<SpriteRenderer> bossTeeth = new();
-        SpriteRenderer target, jawShadow;
         float gateSink;
 
         public NutRunView(Transform parent)
@@ -91,8 +88,8 @@ namespace Krakatuk
             foreach (Transform c in far) Object.Destroy(c.gameObject);
             walkers.Clear();
             rigs.Clear();
+            deathStars.Clear();
             kernels.Clear();
-            bossTeeth.Clear();
             gateSink = 0f;
             BuildFar(run);
 
@@ -164,8 +161,9 @@ namespace Krakatuk
                 Shapes.Disc("Top", level, Ui.Gold, 0.5f, goal + new Vector2(0f, 4.1f), 37);
             }
 
-            hero.sprite = Art.NutSprite("walnut");
-            hero.color = Art.Look("walnut").Tint;
+            string nutSkin = NutSkins.Current;
+            hero.sprite = NutSkins.Sprite(nutSkin);
+            hero.color = nutSkin == "walnut" ? Art.Look("walnut").Tint : NutSkins.Tint(nutSkin);
             heroBase = NutRun.HeroSize / Mathf.Max(0.01f, hero.sprite.bounds.size.y) * (hero.sprite == Shapes.Circle ? 1f : 1.15f);
             hero.transform.localScale = Vector3.one * heroBase;
             camX = run.X;
@@ -177,107 +175,144 @@ namespace Krakatuk
         void BuildBoss(NutRun run)
         {
             float x0 = run.ArenaX, x1 = run.ArenaX + NutRun.ArenaW;
-            // Gate: three gold-capped wooden bars that sink into the floor once the giant is down.
+            // Gate: a frosted wooden portcullis (ice_gate) or three gold-capped bars; it rises once the storm is over.
             gate = new GameObject("Gate").transform;
             gate.SetParent(level, false);
             gate.localPosition = new Vector3(run.BossGate.X + run.BossGate.W / 2f, GroundY, 0f);
-            for (int i = -1; i <= 1; i++)
+            if (Pic(gate, "ice_gate", 4.6f, new Vector2(0.6f, 2.3f), 36) == null)
             {
-                Shapes.Rect("Bar", gate, PlankDark, new Vector2(0.22f, 4.2f), new Vector2(i * 0.3f, 2.1f), 36);
-                Shapes.Disc("Cap", gate, Ui.Gold, 0.3f, new Vector2(i * 0.3f, 4.25f), 37);
+                for (int i = -1; i <= 1; i++)
+                {
+                    Shapes.Rect("Bar", gate, PlankDark, new Vector2(0.22f, 4.2f), new Vector2(i * 0.3f, 2.1f), 36);
+                    Shapes.Disc("Cap", gate, Ui.Gold, 0.3f, new Vector2(i * 0.3f, 4.25f), 37);
+                }
+                Shapes.Rect("Rail", gate, Shelf, new Vector2(1.1f, 0.2f), new Vector2(0f, 3.2f), 37);
             }
-            Shapes.Rect("Rail", gate, Shelf, new Vector2(1.1f, 0.2f), new Vector2(0f, 3.2f), 37);
 
-            // Shadow of the jaw on the floor and the "stand here" mark under the rotten tooth.
-            jawShadow = Shapes.Rect("JawShadow", level, new Color(0f, 0f, 0f, 0.2f), new Vector2(NutRun.ArenaW, 0.35f), new Vector2((x0 + x1) / 2f, GroundY + 0.1f), 37);
-            target = Shapes.Disc("Target", level, new Color(1f, 0.85f, 0.3f, 0.6f), 1f, new Vector2(0f, GroundY + 0.05f), 37);
-            target.transform.localScale = new Vector3(1.5f, 0.35f, 1f);
-
-            // Upper jaw: the giant head on the right, a long wooden beam with teeth over the arena.
-            bossTop = new GameObject("BossTop").transform;
+            // Ceiling beam over the arena with the icicles under it.
+            bossTop = new GameObject("Ceiling").transform;
             bossTop.SetParent(level, false);
-            float beamY = GroundY + TeethRest + ToothLen;                  // beam bottom = teeth top
-            var head = Art.Get("boss_head") != null
-                ? Pic(bossTop, "boss_head", 4.3f, new Vector2(x1 + 1.7f, beamY - 0.6f), 41)    // pivot at the bottom: its grin level with the beam
-                : Pic(bossTop, "nutcracker_head", 7.5f, new Vector2(x1 + 1.2f, beamY), 41);
-            if (head == null) Shapes.Rect("Head", bossTop, new Color(0.95f, 0.8f, 0.68f), new Vector2(4f, 4f), new Vector2(x1 + 1.2f, beamY + 2f), 41);
-            Shapes.Rect("Beam", bossTop, PlankDark, new Vector2(x1 - x0 + 3f, 0.9f), new Vector2((x0 + x1) / 2f + 0.5f, beamY + 0.45f), 40);
-            Shapes.Rect("BeamTrim", bossTop, Ui.Gold, new Vector2(x1 - x0 + 3f, 0.12f), new Vector2((x0 + x1) / 2f + 0.5f, beamY + 0.06f), 41);
-            for (int i = 0; i < NutRun.BossTeeth; i++)
+            float ceil = GroundY + CeilingY, cx = (x0 + x1) / 2f + 0.5f, cw = x1 - x0 + 3f;
+            if (Art.Get("ice_ceiling") is { } ceilArt)
             {
-                bool bad = run.IsRotten(i);
-                if (Art.Get(bad ? "boss_tooth_rotten" : "boss_tooth") is { } toothArt)
+                // Snowy beam with an icicle fringe: the beam's underside sits at ~65 % of the art's height.
+                const float ch = 1.5f;
+                var beam = new GameObject("CeilingArt").AddComponent<SpriteRenderer>();
+                beam.transform.SetParent(bossTop, false);
+                beam.sprite = ceilArt;
+                beam.drawMode = SpriteDrawMode.Tiled;
+                float k = ch / ceilArt.bounds.size.y;
+                beam.transform.localScale = new Vector3(k, k, 1f);
+                beam.size = new Vector2(cw / k, ceilArt.bounds.size.y);
+                beam.transform.localPosition = new Vector2(cx, ceil + 0.15f * ch);
+                beam.sortingOrder = 41;
+                Shapes.Rect("BeamBack", bossTop, PlankDark, new Vector2(cw, 3f), new Vector2(cx, ceil + 0.4f * ch + 1.5f), 40);   // up to the screen top
+            }
+            else
+            {
+                Shapes.Rect("Beam", bossTop, PlankDark, new Vector2(cw, 0.9f), new Vector2(cx, ceil + 0.45f), 40);
+                Shapes.Rect("Snow", bossTop, new Color(0.93f, 0.96f, 1f), new Vector2(cw, 0.18f), new Vector2(cx, ceil + 0.9f), 41);
+            }
+            icicles.Clear(); marks.Clear(); shards.Clear();
+            var iceArt = Art.Get("ice_icicle");
+            var shardArt = Art.Get("ice_icicle_cracked");
+            for (int i = 0; i < NutRun.Icicles; i++)
+            {
+                float x = run.IcicleX(i);
+                SpriteRenderer ice;
+                if (iceArt != null)
                 {
-                    // Painted tooth: hangs from the beam, a bit longer than the hit box so the root hides behind it.
-                    float h = ToothLen * 1.25f, k = h / toothArt.bounds.size.y;
-                    var art = new GameObject("Tooth" + i).AddComponent<SpriteRenderer>();
-                    art.transform.SetParent(bossTop, false);
-                    art.sprite = toothArt;
-                    art.sortingOrder = 39;
-                    art.transform.localScale = new Vector3(1.4f / toothArt.bounds.size.x, k, 1f);   // chunky: as wide as the hit zone
-                    art.transform.localPosition = new Vector2(run.ToothX(i), beamY - ToothLen / 2f + (h - ToothLen) / 2f);
-                    bossTeeth.Add(art);
-                    continue;
+                    ice = new GameObject("Icicle" + i).AddComponent<SpriteRenderer>();
+                    ice.transform.SetParent(bossTop, false);
+                    ice.sprite = iceArt;
+                    float k = IcicleLen / iceArt.bounds.size.y;
+                    ice.transform.localScale = new Vector3(k, k, 1f);
+                    ice.sortingOrder = 39;
                 }
-                var tooth = Shapes.Rect("Tooth" + i, bossTop, bad ? new Color(0.52f, 0.43f, 0.22f) : new Color(0.97f, 0.95f, 0.88f),
-                                        new Vector2(1.5f, ToothLen), new Vector2(run.ToothX(i), beamY - ToothLen / 2f), 39);
-                if (bad)
+                else
                 {
-                    Shapes.Disc("Spot", tooth.transform, new Color(0.25f, 0.2f, 0.08f), 0.3f, new Vector2(-0.15f, 0.1f), 40);
-                    Shapes.Disc("Spot", tooth.transform, new Color(0.3f, 0.25f, 0.1f), 0.2f, new Vector2(0.2f, -0.2f), 40);
+                    ice = Shapes.Tri("Icicle" + i, bossTop, new Color(0.75f, 0.9f, 1f, 0.95f), new Vector2(0.8f, IcicleLen), Vector2.zero, 39);
+                    ice.transform.localRotation = Quaternion.Euler(0f, 0f, 180f);   // point down
                 }
-                bossTeeth.Add(tooth);
+                ice.transform.localPosition = new Vector2(x, ceil - IcicleLen / 2f);
+                icicles.Add(ice);
+                var mark = Shapes.Disc("Mark" + i, level, new Color(0.1f, 0.2f, 0.4f, 0f), 1f, new Vector2(x, GroundY + 0.05f), 37);
+                mark.transform.localScale = new Vector3(1.4f, 0.3f, 1f);
+                marks.Add(mark);
+                SpriteRenderer shard;
+                if (shardArt != null)
+                {
+                    shard = new GameObject("Shards" + i).AddComponent<SpriteRenderer>();
+                    shard.transform.SetParent(level, false);
+                    shard.sprite = shardArt;
+                    float k = 1.8f / shardArt.bounds.size.x;
+                    shard.transform.localScale = new Vector3(k, k, 1f);
+                    shardBase = k;
+                    shard.sortingOrder = 40;
+                }
+                else shard = Shapes.Disc("Shards" + i, level, new Color(0.85f, 0.95f, 1f), 0.9f, Vector2.zero, 40);
+                shard.transform.localPosition = new Vector2(x, GroundY + 0.35f);
+                shard.enabled = false;
+                shards.Add(shard);
             }
         }
 
-        /// <summary>Upper-jaw offset (world y) for the boss phase: rest, lift and shake, fast drop, hold, lift back.</summary>
-        static float JawOffset(NutRun run, out float shake)
-        {
-            shake = 0f;
-            float drop = NutRun.HeroSize + 0.02f - TeethRest;               // teeth bottom just over the nut
-            float t = run.BossTime;
-            switch (run.Boss)
-            {
-                case BossPhase.Warn:
-                    float k = Mathf.Clamp01(t / NutRun.WarnTime);
-                    shake = k * 0.08f;
-                    return Ease.OutCubic(k) * WarnLift;
-                case BossPhase.Slam:
-                    return Mathf.Lerp(WarnLift, drop, Ease.InQuad(Mathf.Clamp01(t / NutRun.SlamTime)));
-                case BossPhase.Hold:
-                    return drop;
-                case BossPhase.Rise:
-                    return Mathf.Lerp(drop, 0f, Ease.OutCubic(Mathf.Clamp01(t / NutRun.RiseTime)));
-                case BossPhase.Defeated:
-                    return drop - Mathf.Min(6f, t * t * 6f);                 // the giant slumps down
-                default:
-                    return Mathf.Sin(Time.time * 1.6f) * 0.12f;              // idle breathing
-            }
-        }
+        const float CeilingY = 5.4f, IcicleLen = 2.0f;   // ceiling bottom above the ground; icicle length
+        readonly List<SpriteRenderer> icicles = new(), marks = new(), shards = new();
+        float shardBase = 0.9f;
 
         void RenderBoss(NutRun run)
         {
             if (bossTop == null) return;
-            float off = JawOffset(run, out float shake);
-            bossTop.localPosition = new Vector3(Mathf.Sin(Time.time * 47f) * shake, off, 0f);
-            bossTop.localRotation = run.Boss == BossPhase.Defeated ? Quaternion.Euler(0f, 0f, Mathf.Min(12f, run.BossTime * 20f)) : Quaternion.identity;
-            int tgt = run.TargetTooth;
-            float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 8f);
-            for (int i = 0; i < bossTeeth.Count; i++)
+            float t = run.BossTime, ceil = GroundY + CeilingY;
+            float home = ceil - IcicleLen / 2f, floorY = GroundY + IcicleLen / 2f - 0.2f;
+            for (int i = 0; i < icicles.Count; i++)
             {
-                bossTeeth[i].enabled = !run.ToothGone(i);
-                if (i == tgt) bossTeeth[i].color = Color.Lerp(new Color(0.52f, 0.43f, 0.22f), new Color(0.75f, 0.68f, 0.3f), pulse);
+                var ice = icicles[i];
+                var mark = marks[i];
+                var shard = shards[i];
+                float x = run.IcicleX(i);
+                bool wave = run.IcicleFalling(i);
+                float y = home, dx = 0f, alpha = 1f, markA = 0f, markS = 1f;
+                shard.enabled = false;
+                switch (run.Boss)
+                {
+                    case BossPhase.Warn when wave:
+                        float k = Mathf.Clamp01(t / run.WarnTime);
+                        dx = Mathf.Sin(Time.time * 55f + i) * 0.07f * k;   // shake harder as the drop nears
+                        y = home - 0.15f * k;
+                        markA = 0.2f + 0.45f * k;
+                        markS = 0.6f + 0.6f * k;
+                        break;
+                    case BossPhase.Slam when wave:
+                        y = Mathf.Lerp(home, floorY, Ease.InQuad(Mathf.Clamp01(t / NutRun.SlamTime)));
+                        markA = 0.7f;
+                        markS = 1.2f;
+                        break;
+                    case BossPhase.Hold when wave:
+                        alpha = 0f;   // smashed: show the shards flying apart
+                        shard.enabled = true;
+                        float h = Mathf.Clamp01(t / NutRun.HoldTime);
+                        shard.transform.localPosition = new Vector2(x, GroundY + 0.9f + Mathf.Sin(h * Mathf.PI) * 0.4f);
+                        shard.transform.localScale = Vector3.one * (shardBase * (0.7f + 0.5f * h));   // bursts outwards
+                        shard.color = new Color(1f, 1f, 1f, 1f - h * h);
+                        break;
+                    case BossPhase.Rise when wave:
+                        float r = Mathf.Clamp01(t / NutRun.RiseTime);   // a new icicle grows back from the ceiling
+                        y = Mathf.Lerp(ceil + IcicleLen / 2f, home, Ease.OutCubic(r));
+                        break;
+                    case BossPhase.Idle or BossPhase.Waiting or BossPhase.Defeated:
+                        dx = Mathf.Sin(Time.time * 1.3f + i * 0.8f) * 0.02f;   // a gentle sway
+                        break;
+                }
+                ice.transform.localPosition = new Vector2(x + dx, y);
+                ice.color = new Color(ice.color.r, ice.color.g, ice.color.b, alpha);
+                mark.color = new Color(0.1f, 0.2f, 0.4f, markA);
+                mark.transform.localScale = new Vector3(1.4f * markS, 0.3f, 1f);
             }
-            bool active = run.Boss is not (BossPhase.Waiting or BossPhase.Defeated);
-            target.enabled = active && tgt >= 0;
-            if (tgt >= 0) target.transform.localPosition = new Vector3(run.ToothX(tgt), GroundY + 0.05f, 0f);
-            target.color = new Color(1f, 0.85f, 0.3f, 0.35f + 0.4f * pulse);
-            // The shadow darkens as the jaw comes down.
-            float near = Mathf.InverseLerp(TeethRest, NutRun.HeroSize, TeethRest + off);
-            jawShadow.color = new Color(0f, 0f, 0f, 0.12f + 0.4f * near);
-            jawShadow.enabled = run.Boss != BossPhase.Defeated;
-            if (run.Boss == BossPhase.Defeated) gateSink = Mathf.Min(4.6f, gateSink + Time.deltaTime * 4f);
-            gate.localPosition = new Vector3(run.BossGate.X + run.BossGate.W / 2f, GroundY - gateSink, 0f);
+            // Storm over: the gate rises like a portcullis.
+            if (run.Boss == BossPhase.Defeated) gateSink = Mathf.Min(5.5f, gateSink + Time.deltaTime * 3f);
+            gate.localPosition = new Vector3(run.BossGate.X + run.BossGate.W / 2f, GroundY + gateSink, 0f);
         }
 
         /// <summary>The room behind: room_bg tiles (mirrored every other) and room furniture, slower than the level.</summary>
@@ -333,6 +368,76 @@ namespace Krakatuk
         public void Hide() => root.gameObject.SetActive(false);
 
         /// <summary>soldier_walk_1/2 (side view, facing left), or null to waddle the single mini_soldier.</summary>
+        // Stomp death: squash, pop up with a spin, legs flailing, a ring of stars, flop on the floor, fade.
+        readonly Dictionary<Transform, SpriteRenderer[]> deathStars = new();
+        const float DeathTime = 1.15f;
+
+        void RenderDeath(Walker w, Transform tr, SpriteRenderer body)
+        {
+            float d = w.DeadTime;
+            var shadow = tr.Find("Shadow");   // it would tip over with the body: the soldier leaves the floor anyway
+            if (shadow != null && shadow.gameObject.activeSelf) shadow.gameObject.SetActive(false);
+            rigs.TryGetValue(tr, out var rig);
+            bool hasRig = rig.parts != null;
+            float side = w.Dir >= 0 ? 1f : -1f;   // falls backwards, away from where it walked
+            float y = GroundY + w.Y, rot = 0f, sx = 1f, sy = 1f;
+            if (d < 0.08f)
+            {
+                float q = d / 0.08f;   // squash under the nut
+                sx = 1f + 0.35f * q;
+                sy = 1f - 0.45f * q;
+            }
+            else
+            {
+                float u = d - 0.08f;
+                float air = Mathf.Max(0f, 4.2f * u - 7.5f * u * u);   // pop up and land again at u ≈ 0.56
+                y += air;
+                rot = Mathf.Min(1f, u / 0.5f) * 90f * side;             // tips over onto its back
+                if (u > 0.56f) { float b = u - 0.56f; y += Mathf.Max(0f, 1.2f * b - 6f * b * b); }   // a small bounce
+            }
+            tr.localPosition = new Vector3(w.X, y, 0f);
+            tr.localRotation = Quaternion.Euler(0f, 0f, rot);
+            tr.localScale = new Vector3(-w.Dir * sx, sy, 1f);
+            if (hasRig)
+            {
+                float flail = d < 0.7f ? Mathf.Sin(d * 38f) * 45f : 30f;
+                rig.front.localRotation = Quaternion.Euler(0f, 0f, flail);
+                rig.back.localRotation = Quaternion.Euler(0f, 0f, -flail);
+            }
+            float fade = Mathf.Clamp01(1f - (d - 0.75f) / 0.35f);
+            if (hasRig) foreach (var part in rig.parts) part.color = new Color(1f, 1f, 1f, fade);
+            else body.color = new Color(body.color.r, body.color.g, body.color.b, fade);
+
+            // Dizzy stars: three little stars circle where the head was.
+            if (!deathStars.TryGetValue(tr, out var stars))
+            {
+                stars = new SpriteRenderer[3];
+                var starArt = Art.Get("ui_star");
+                for (int i = 0; i < 3; i++)
+                {
+                    stars[i] = new GameObject("DizzyStar").AddComponent<SpriteRenderer>();
+                    stars[i].transform.SetParent(level, false);
+                    stars[i].sprite = starArt ?? Shapes.Circle;
+                    stars[i].color = starArt != null ? Color.white : Ui.Gold;
+                    stars[i].sortingOrder = 40;
+                    float k = 0.3f / stars[i].sprite.bounds.size.y;
+                    stars[i].transform.localScale = new Vector3(k, k, 1f);
+                }
+                deathStars[tr] = stars;
+            }
+            var head = tr.TransformPoint(new Vector3(0f, Walker.Height * 0.9f, 0f));
+            var headLocal = level.InverseTransformPoint(head);
+            for (int i = 0; i < 3; i++)
+            {
+                float a = d * 9f + i * Mathf.PI * 2f / 3f;
+                stars[i].transform.localPosition = headLocal + new Vector3(Mathf.Cos(a) * 0.45f, Mathf.Sin(a) * 0.15f + 0.2f, 0f);
+                stars[i].color = new Color(stars[i].color.r, stars[i].color.g, stars[i].color.b, fade);
+                stars[i].enabled = d > 0.1f;
+            }
+            tr.gameObject.SetActive(d < DeathTime);
+            if (d >= DeathTime) foreach (var st in stars) st.enabled = false;
+        }
+
         /// <summary>run_floor-style art tiled over a w×h box (texture keeps its aspect, repeats along x).</summary>
         void Tile(Sprite art, Vector2 centre, float w, float h, Color tint, int order)
         {
@@ -409,7 +514,7 @@ namespace Krakatuk
             // Camera leads a bit in front of the nut.
             float camTarget = Mathf.Clamp(run.X + halfWidth * 0.25f, halfWidth - 6f, run.Length - halfWidth + 2f);
             // In the boss arena the camera frames the whole jaw.
-            if (run.InArena && run.Boss != BossPhase.Defeated) camTarget = run.ArenaX + NutRun.ArenaW / 2f + 2.2f;
+            if (run.InArena && run.Boss != BossPhase.Defeated) camTarget = run.ArenaX + NutRun.ArenaW / 2f + 1f;
             camX = Mathf.Lerp(camX, camTarget, 1f - Mathf.Exp(-6f * Time.deltaTime));
             level.localPosition = new Vector3(-camX, 0f, 0f);
             far.localPosition = new Vector3(-camX * Parallax, 0f, 0f);
@@ -432,16 +537,7 @@ namespace Krakatuk
             {
                 if (!w.Alive)
                 {
-                    // Stomped: squashed flat, fades and sinks.
-                    float d = w.DeadTime;
-                    tr.localScale = new Vector3(1.35f, Mathf.Max(0.15f, 0.35f - d * 0.2f), 1f);
-                    tr.localPosition = new Vector3(w.X, GroundY + w.Y - d * 0.4f, 0f);
-                    tr.localRotation = Quaternion.identity;
-                    float fade = Mathf.Clamp01(1f - (d - 0.3f) * 2f);
-                    if (rigs.TryGetValue(tr, out var deadRig))
-                        foreach (var part in deadRig.parts) part.color = new Color(1f, 1f, 1f, fade);
-                    else body.color = new Color(body.color.r, body.color.g, body.color.b, fade);
-                    tr.gameObject.SetActive(d < 0.9f);
+                    RenderDeath(w, tr, body);
                     continue;
                 }
                 // Toy-soldier waddle: rock side to side, hop on each step, lean into the walk.

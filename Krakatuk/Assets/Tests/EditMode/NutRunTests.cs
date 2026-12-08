@@ -117,41 +117,60 @@ public class NutRunBossTests
         return RunEvent.None;
     }
 
+    /// <summary>A gap in the current wave (an icicle that is not falling), or −1.</summary>
+    static int Gap(NutRun run)
+    {
+        for (int i = 0; i < NutRun.Icicles; i++) if (!run.IcicleFalling(i)) return i;
+        return -1;
+    }
+
+    static int Falling(NutRun run)
+    {
+        for (int i = 0; i < NutRun.Icicles; i++) if (run.IcicleFalling(i)) return i;
+        return -1;
+    }
+
     [Test]
-    public void StandingUnderRottenTooth_BreaksIt_TwiceDefeatsBoss_OpensGate()
+    public void DodgingEveryWave_EndsTheStorm_OpensGate()
     {
         var run = new NutRun(3, new System.Random(5));
         Assert.Contains(run.BossGate, (System.Collections.ICollection)run.Solids);
-        Assert.AreEqual(RunEvent.BossHit, RunUntilBite(run, () => run.ToothX(run.TargetTooth)));
-        Assert.AreEqual(1, run.BossKnocked);
-        Assert.AreEqual(RunEvent.BossHit, RunUntilBite(run, () => run.ToothX(run.TargetTooth)));
+        for (int wave = 0; wave < NutRun.BossWaves; wave++)
+        {
+            // Before the wave is picked stand at the arena door (the storm wakes), then hide in a gap.
+            Assert.AreEqual(RunEvent.BossHit, RunUntilBite(run, () => run.Boss is BossPhase.Warn or BossPhase.Slam ? run.IcicleX(Gap(run)) : run.ArenaX + 3f), $"wave {wave}");
+            Assert.AreEqual(wave + 1, run.BossWave);
+        }
         RunEvent last = RunEvent.None;
         for (int i = 0; i < 120 && last != RunEvent.BossDown; i++) last = run.Tick(Dt, 0f, false, false);
         Assert.AreEqual(RunEvent.BossDown, last);
         Assert.AreEqual(BossPhase.Defeated, run.Boss);
+        Assert.AreEqual(0, run.Hits);
         foreach (var s in run.Solids) Assert.AreNotEqual(run.BossGate.X, s.X, "gate removed");
     }
 
     [Test]
-    public void StandingUnderHealthyTooth_Bites()
+    public void StandingUnderAFallingIcicle_CostsATooth()
     {
         var run = new NutRun(3, new System.Random(5));
-        int healthy = 1;   // tooth 0 sits at the arena door, before the giant wakes
-        while (run.IsRotten(healthy)) healthy++;
-        Assert.AreEqual(RunEvent.Hurt, RunUntilBite(run, () => run.ToothX(healthy)));
+        Assert.AreEqual(RunEvent.Hurt, RunUntilBite(run, () => run.Boss is BossPhase.Warn or BossPhase.Slam ? run.IcicleX(Falling(run)) : run.ArenaX + 3f));
         Assert.AreEqual(1, run.Hits);
-        Assert.AreEqual(0, run.BossKnocked);
     }
 
     [Test]
-    public void RottenTeeth_AreTwoDistinctInnerTeeth()
+    public void EveryWave_LeavesAtLeastTwoGaps()
     {
-        for (int seed = 0; seed < 50; seed++)
+        for (int seed = 0; seed < 30; seed++)
         {
             var run = new NutRun(3, new System.Random(seed));
-            int count = 0;
-            for (int i = 0; i < NutRun.BossTeeth; i++) if (run.IsRotten(i)) count++;
-            Assert.AreEqual(2, count, $"seed {seed}");
+            for (int wave = 0; wave < NutRun.BossWaves; wave++)
+            {
+                RunUntilBite(run, () => (run.Boss is BossPhase.Warn or BossPhase.Slam) && Gap(run) >= 0 ? run.IcicleX(Gap(run)) : run.ArenaX + 3f);
+                // RunUntilBite returns at the drop: the wave's set is still marked.
+                int gaps = 0;
+                for (int i = 0; i < NutRun.Icicles; i++) if (!run.IcicleFalling(i)) gaps++;
+                Assert.GreaterOrEqual(gaps, 2, $"seed {seed} wave {wave}");
+            }
         }
     }
 }

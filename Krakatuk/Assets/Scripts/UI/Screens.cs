@@ -211,14 +211,17 @@ namespace Krakatuk
                 x += 128;
             }
 
-            BuildPips(s.WaveCount);
+            // Endless: the pips show the current round of five (the last is its boss).
+            int pipCount = s.Endless ? Balance.EndlessBossEvery : s.WaveCount;
+            int at = s.Endless ? s.WaveIndex % Balance.EndlessBossEvery : s.WaveIndex;
+            BuildPips(pipCount);
             for (int i = 0; i < pips.Count; i++)
             {
                 bool boss = i == pips.Count - 1;
-                pips[i].color = i < s.WaveIndex ? Ui.Gold
-                              : i == s.WaveIndex ? (boss ? new Color(1f, 0.35f, 0.3f) : Ui.Cream)
+                pips[i].color = i < at ? Ui.Gold
+                              : i == at ? (boss ? new Color(1f, 0.35f, 0.3f) : Ui.Cream)
                               : boss ? new Color(0.5f, 0.12f, 0.12f) : new Color(0.35f, 0.25f, 0.2f);
-                float pulse = i == s.WaveIndex ? 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 5f) : 1f;
+                float pulse = i == at ? 1f + 0.15f * Mathf.Sin(Time.unscaledTime * 5f) : 1f;
                 pips[i].rectTransform.localScale = Vector3.one * pulse;
             }
 
@@ -238,6 +241,11 @@ namespace Krakatuk
         readonly Image[] stars = new Image[3];
         readonly Sprite starOn, starOff;
         readonly ResultAnim anim;
+        readonly GameObject nameRow;
+        readonly Button sendButton;
+        readonly Text sendLabel, sendStatus;
+        int sendScore, sendWaves;
+        bool sending, sent;
         System.Action onPrimary;
 
         public ResultScreen(Transform canvas, AudioService audio, System.Action onMenu)
@@ -265,6 +273,15 @@ namespace Krakatuk
             text = Ui.Label("Text", card, 32, Ui.Ink, TextAnchor.MiddleCenter, c, new Vector2(0, 135), new Vector2(860, 90));
             text.GetComponent<Outline>().enabled = false;
 
+            // Endless mode: the run goes to the leaderboard under the player's nickname (status + retry).
+            nameRow = new GameObject("NameRow", typeof(RectTransform));
+            nameRow.transform.SetParent(card, false);
+            ((RectTransform)nameRow.transform).anchoredPosition = new Vector2(0, 135);
+            sendStatus = Ui.Label("Status", nameRow.transform, 32, Ui.Ink, TextAnchor.MiddleCenter, c, new Vector2(-120, 0), new Vector2(600, 80));
+            sendStatus.GetComponent<Outline>().enabled = false;
+            sendButton = Ui.Button("Send", nameRow.transform, new Vector2(300, 0), new Vector2(240, 76), out sendLabel, Send);
+            nameRow.SetActive(false);
+
             for (int i = 0; i < 4; i++)
             {
                 float y = 50 - i * 66;
@@ -291,18 +308,31 @@ namespace Krakatuk
             root.SetActive(false);
         }
 
-        public static int Stars(GameSession s) => s.Won ? Mathf.Clamp(s.Teeth, 1, 3) : 0;
+        /// <summary>Story levels: teeth left on a win. Endless: a star per boss round survived (waves 5, 10, 15).</summary>
+        public static int Stars(GameSession s) => s.Endless ? Mathf.Clamp(s.WaveIndex / Balance.EndlessBossEvery, 0, 3)
+                                                : s.Won ? Mathf.Clamp(s.Teeth, 1, 3) : 0;
 
         /// <param name="next">Start the next level, or null when there is none or the run was lost.</param>
         public void Show(GameSession s, LevelSpec level, bool newRecord, int coins, System.Action again, System.Action next)
         {
-            title.text = Loc.T(s.Won ? (next == null ? "final_title" : "win_title") : "lose_title");
-            text.text = Loc.T(s.Won ? (next == null ? "final_text" : "win_text") : "lose_text");
+            bool board = s.Endless && Leaderboard.Enabled && s.Score > 0;
+            nameRow.SetActive(board);
+            text.gameObject.SetActive(!board);
+            if (board)
+            {
+                sendScore = s.Score;
+                sendWaves = s.WaveIndex;
+                sending = sent = false;
+                Send();
+            }
+            title.text = Loc.T(s.Endless ? "endless_over" : s.Won ? (next == null ? "final_title" : "win_title") : "lose_title");
+            text.text = s.Endless ? Loc.T("endless_text", s.WaveIndex) : Loc.T(s.Won ? (next == null ? "final_text" : "win_text") : "lose_text");
             int sec = Mathf.FloorToInt(s.Elapsed);
             string[] keys = { "res_score", "res_time", "res_best", "res_coins" };
+            if (s.Endless) keys[1] = "res_waves";
             for (int i = 0; i < 4; i++) rowLabels[i].text = Loc.T(keys[i]);
             rowLabels[3].rectTransform.anchoredPosition = new Vector2(-70, 50 - 3 * 66);
-            rowValues[1].text = $"{sec / 60}:{sec % 60:00}";
+            rowValues[1].text = s.Endless ? s.WaveIndex.ToString() : $"{sec / 60}:{sec % 60:00}";
             rowValues[2].text = Progress.Best(level.Number).ToString();
             stampText.text = Ui.Notice(Loc.T("new_record"));
             stamp.gameObject.SetActive(newRecord);
@@ -323,6 +353,27 @@ namespace Krakatuk
         }
 
         public void Hide() => root.SetActive(false);
+
+        void Send()
+        {
+            if (sending || sent) return;
+            sending = true;
+            ShowSend();
+            Leaderboard.Submit(Leaderboard.PlayerName, sendScore, sendWaves, ok =>
+            {
+                sending = false;
+                sent = ok;
+                ShowSend(failed: !ok);
+            });
+        }
+
+        void ShowSend(bool failed = false)
+        {
+            sendStatus.text = sending ? Loc.T("sending") : sent ? Loc.T("sent", Leaderboard.PlayerName) : Loc.T("send_fail");
+            sendLabel.text = Loc.T("send_retry");
+            sendButton.gameObject.SetActive(failed);
+            ((RectTransform)sendStatus.transform).anchoredPosition = new Vector2(failed ? -120 : 0, 0);
+        }
     }
 
     /// <summary>Result card motion: pop-in, stars land one by one, numbers count up, the record stamp slams.</summary>
@@ -396,6 +447,11 @@ namespace Krakatuk
         public RoomScreen(Transform canvas, System.Action<string> onBuy, System.Action onBack)
         {
             this.onBuy = onBuy;
+            // Snow over the whole room view (with or without the bought window), under the shop column.
+            var snowRt = Ui.Panel("RoomSnow", canvas, Color.clear);
+            snowLayer = snowRt.gameObject;
+            UiSnow.Create(snowRt, 55, 0.75f);
+            snowLayer.SetActive(false);
             var rt = Ui.Panel("Room", canvas, new Color(0.08f, 0.04f, 0.05f, 0.88f));
             rt.anchorMin = Vector2.zero;
             rt.anchorMax = new Vector2(0.4f, 1f);
@@ -418,9 +474,12 @@ namespace Krakatuk
             root.SetActive(false);
         }
 
+        GameObject snowLayer;
+
         public void Show(bool visible)
         {
             root.SetActive(visible);
+            snowLayer.SetActive(visible);
             if (visible) Refresh();
         }
 

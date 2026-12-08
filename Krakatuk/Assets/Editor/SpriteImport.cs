@@ -32,7 +32,7 @@ public sealed class SpriteImport : AssetPostprocessor
 
         string file = System.IO.Path.GetFileNameWithoutExtension(assetPath);
         // Wide backdrops need more pixels; everything else stays small for the WebGL download.
-        ti.maxTextureSize = file is "room_bg" or "room_garland" or "mini_board" or "map_bg" or "run_floor" ? 2048 : 1024;
+        ti.maxTextureSize = file is "room_bg" or "room_garland" or "mini_board" or "map_bg" or "run_floor" or "ice_ceiling" ? 2048 : 1024;
         bool nutcracker = file.StartsWith("nutcracker");
         ti.spritePixelsPerUnit = nutcracker ? NutcrackerPpu : NutPpu;
         // Head and jaw pivot on the mouth line, so the jaw drops straight down from it.

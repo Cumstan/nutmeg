@@ -46,15 +46,17 @@ namespace Krakatuk.Core
         public const float CoyoteTime = 0.1f, JumpBuffer = 0.12f, HurtTime = 1.2f, StompBounce = 10f, RespawnStun = 0.6f;
         public const int StompPoints = 100, KernelPoints = 25, BossPoints = 500;
 
-        // Boss arena: a long floor under the giant's upper jaw. Its teeth hang over the floor; two are rotten.
-        // On each slam the nut must stand under the glowing rotten tooth: the nut is harder, the tooth breaks.
-        // Anywhere else the healthy teeth bite (−1 tooth). Two rotten teeth out → the giant falls, the gate opens.
+        // Boss arena «Ледяная капель»: a row of icicles hangs from the ceiling over a long floor.
+        // Each wave some of them shake (a shadow marks the floor under each), then drop. Standing under a falling
+        // icicle costs a tooth; the gaps are safe. Waves drop more icicles with less warning. Four waves → the gate opens.
         public const float ArenaW = 16f;
-        public const int BossTeeth = 8, BossRotten = 2;
-        public const float IdleTime = 0.9f, WarnTime = 1.4f, SlamTime = 0.14f, HoldTime = 0.6f, RiseTime = 0.7f;
-        const float SafeHalf = 0.75f;
-        readonly int[] rotten = new int[BossRotten];
-        readonly bool[] toothGone = new bool[BossTeeth];
+        public const int Icicles = 8, BossWaves = 4;
+        static readonly int[] WaveDrops = { 3, 4, 5, 6 };
+        static readonly float[] WaveWarn = { 1.4f, 1.25f, 1.1f, 1.0f };
+        public const float IdleTime = 0.9f, SlamTime = 0.35f, HoldTime = 0.6f, RiseTime = 0.7f;
+        const float SafeHalf = 0.8f;
+        readonly bool[] falling = new bool[Icicles];
+        readonly Random bossRng;
         Box bossGate;
 
         readonly List<Box> solids = new();
@@ -66,8 +68,7 @@ namespace Krakatuk.Core
         public NutRun(int level, Random rng)
         {
             Build(level, rng);
-            rotten[0] = 2 + rng.Next(4);                                  // 2..5
-            rotten[1] = rotten[0] <= 3 ? rotten[0] + 2 + rng.Next(2) : rotten[0] - 2 - rng.Next(2);
+            bossRng = new Random(rng.Next());
             X = 1.5f;
             Y = 0f;
             checkpointX = X;
@@ -94,13 +95,14 @@ namespace Krakatuk.Core
         public float ArenaX { get; private set; }
         public BossPhase Boss { get; private set; } = BossPhase.Waiting;
         public float BossTime { get; private set; }     // seconds in the current phase
-        public int BossKnocked { get; private set; }
+        /// <summary>Waves survived so far.</summary>
+        public int BossWave { get; private set; }
         public bool InArena => X > ArenaX;
-        /// <summary>The rotten tooth to break on the next slam, −1 when the giant is beaten.</summary>
-        public int TargetTooth => BossKnocked < BossRotten ? rotten[BossKnocked] : -1;
-        public bool IsRotten(int i) => Array.IndexOf(rotten, i) >= 0;
-        public bool ToothGone(int i) => toothGone[i];
-        public float ToothX(int i) => ArenaX + (i + 0.5f) * ArenaW / BossTeeth;
+        /// <summary>Warning time of the current wave (shake before the drop).</summary>
+        public float WarnTime => WaveWarn[Math.Min(BossWave, BossWaves - 1)];
+        /// <summary>Icicle i is part of the current wave (shaking, falling, or just smashed).</summary>
+        public bool IcicleFalling(int i) => falling[i];
+        public float IcicleX(int i) => ArenaX + (i + 0.5f) * ArenaW / Icicles;
         public Box BossGate => bossGate;
 
         /// <summary>
@@ -229,7 +231,21 @@ namespace Krakatuk.Core
             RunEvent.BossSlam => 4, RunEvent.BossWarn => 3, RunEvent.Stomp => 2, RunEvent.Kernel => 1, _ => 0,
         };
 
-        /// <summary>The giant's cycle. Returns its event for this step, if any.</summary>
+        /// <summary>Pick this wave's icicles: a random set, always leaving gaps to stand in.</summary>
+        void PickWave()
+        {
+            Array.Clear(falling, 0, Icicles);
+            int n = WaveDrops[Math.Min(BossWave, BossWaves - 1)];
+            for (int placed = 0; placed < n;)
+            {
+                int i = bossRng.Next(Icicles);
+                if (falling[i]) continue;
+                falling[i] = true;
+                placed++;
+            }
+        }
+
+        /// <summary>The icicle storm's cycle. Returns its event for this step, if any.</summary>
         RunEvent TickBoss(float dt)
         {
             if (Boss == BossPhase.Defeated) return RunEvent.None;
@@ -243,6 +259,7 @@ namespace Krakatuk.Core
             switch (Boss)
             {
                 case BossPhase.Idle when BossTime >= IdleTime:
+                    PickWave();
                     Next(BossPhase.Warn);
                     return RunEvent.BossWarn;
                 case BossPhase.Warn when BossTime >= WarnTime:
@@ -250,9 +267,9 @@ namespace Krakatuk.Core
                     break;
                 case BossPhase.Slam when BossTime >= SlamTime:
                     Next(BossPhase.Hold);
-                    return Bite();
+                    return Drop();
                 case BossPhase.Hold when BossTime >= HoldTime:
-                    if (BossKnocked >= BossRotten)
+                    if (BossWave >= BossWaves)
                     {
                         Next(BossPhase.Defeated);
                         solids.Remove(bossGate);
@@ -261,6 +278,7 @@ namespace Krakatuk.Core
                     Next(BossPhase.Rise);
                     break;
                 case BossPhase.Rise when BossTime >= RiseTime:
+                    Array.Clear(falling, 0, Icicles);   // new icicles have grown back
                     Next(BossPhase.Idle);
                     break;
             }
@@ -269,23 +287,20 @@ namespace Krakatuk.Core
 
         void Next(BossPhase phase) { Boss = phase; BossTime = 0f; }
 
-        /// <summary>The jaw is down: break the rotten tooth over the nut, or bite.</summary>
-        RunEvent Bite()
+        /// <summary>The icicles hit the floor: a tooth lost if the nut stood under one, otherwise a wave survived.</summary>
+        RunEvent Drop()
         {
-            if (X < ArenaX || X > ArenaX + ArenaW) return RunEvent.BossSlam;   // outside the jaw
-            int target = TargetTooth;
-            if (target >= 0 && Math.Abs(X - ToothX(target)) <= SafeHalf && Y < HeroSize * 1.5f)
-            {
-                toothGone[target] = true;
-                BossKnocked++;
-                VY = 6f;
-                return RunEvent.BossHit;
-            }
+            BossWave++;
+            if (X < ArenaX || X > ArenaX + ArenaW) return RunEvent.BossSlam;
+            int under = -1;
+            for (int i = 0; i < Icicles; i++)
+                if (falling[i] && Math.Abs(X - IcicleX(i)) <= SafeHalf) under = i;
+            if (under < 0) return RunEvent.BossHit;
             if (Invulnerable) return RunEvent.BossSlam;
             Hits++;
             hurt = HurtTime;
             VY = 7f;
-            VX = target >= 0 && X > ToothX(target) ? 6f : -6f;
+            VX = X > IcicleX(under) ? 6f : -6f;
             return RunEvent.Hurt;
         }
 

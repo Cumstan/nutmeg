@@ -32,8 +32,14 @@ namespace Krakatuk
         const float ColX = 300f;
 
         readonly GameObject root, settingsPanel;
-        readonly Text title, subtitle, playLabel, roomLabel, skinsLabel, settingsLabel, footer;
+        readonly Text title, subtitle, playLabel, endlessLabel, roomLabel, skinsLabel, settingsLabel, footer;
         readonly Text settingsHeader, langLabel, soundLabel, shakeLabel, settingsBack;
+        readonly Text topLabel, topHeader, topStatus, topBack;
+        readonly Text[] topRows = new Text[Leaderboard.TopCount], topScores = new Text[Leaderboard.TopCount];
+        readonly GameObject topPanel, nickPanel;
+        readonly Text nickPlate, nickHeader, nickText, nickStatus, nickOk;
+        readonly InputField nickInput;
+        bool nickChecking;
         readonly IReadOnlyList<LevelSpec> levels;
         readonly LevelMap map;
         readonly SkinsScreen skins;
@@ -43,7 +49,7 @@ namespace Krakatuk
         readonly Sprite starOn, starOff;
 
         public TitleScreen(Transform canvas, IReadOnlyList<LevelSpec> levels, AudioService audio,
-                           System.Action<int> onLevel, System.Action onRoom)
+                           System.Action<int> onLevel, System.Action onRoom, System.Action onEndless)
         {
             this.levels = levels;
             this.audio = audio;
@@ -91,6 +97,19 @@ namespace Krakatuk
             buttons.Add((RectTransform)skinsButton.transform);
             buttons.Add((RectTransform)settings.transform);
 
+            // Under the Nutcracker's head: the endless mode and its leaderboard.
+            const float SideX = -560f;
+            var endless = Ui.Button("Endless", content, new Vector2(SideX, -322f), new Vector2(560f, 88f), out endlessLabel, onEndless);
+            endlessLabel.resizeTextMaxSize = 40;
+            var top = Ui.Button("Top", content, new Vector2(SideX, -420f), new Vector2(560f, 76f), out topLabel, () =>
+            {
+                audio.Play(Sfx.Click);
+                OpenTop();
+            }, primary: false);
+            topLabel.color = Ui.Gold;
+            buttons.Add((RectTransform)endless.transform);
+            buttons.Add((RectTransform)top.transform);
+
             footer = Ui.Label("Footer", rt, 26, new Color(1f, 1f, 1f, 0.55f), TextAnchor.LowerRight,
                               new Vector2(1f, 0f), new Vector2(-30f, 24f), new Vector2(1200f, 40f));
 
@@ -127,6 +146,62 @@ namespace Krakatuk
             settingsAnim.Init(scard);
             settingsPanel.SetActive(false);
 
+            // ---- Leaderboard card (endless mode).
+            var tp = Ui.Panel("Top", rt, new Color(0.03f, 0.01f, 0.02f, 0.75f));
+            topPanel = tp.gameObject;
+            var tfill = Ui.Box("Card", tp, Vector2.zero, new Vector2(820f, 900f), Ui.Paper, Ui.Gold, 10f);
+            var tcard = (RectTransform)tfill.transform.parent.parent;
+            var tribbon = Ui.Box("Ribbon", tcard, new Vector2(0f, 440f), new Vector2(560f, 120f), Ui.Red, Ui.Gold, 6f);
+            topHeader = Ui.Title("Header", tribbon.transform, 60, Ui.Cream, TextAnchor.MiddleCenter, mid, new Vector2(0f, 4f), new Vector2(530f, 110f));
+            for (int i = 0; i < topRows.Length; i++)
+            {
+                float y = 320f - i * 62f;
+                Ui.RoundedImage("Row" + i, tcard, new Vector2(0f, y), new Vector2(700f, 54f), new Color(0.9f, 0.82f, 0.68f, i % 2 == 0 ? 0.75f : 0.4f)).raycastTarget = false;
+                topRows[i] = Ui.Label("Text" + i, tcard, 30, Ui.Ink, TextAnchor.MiddleLeft, mid, new Vector2(0f, y), new Vector2(660f, 54f));
+                topRows[i].GetComponent<Outline>().enabled = false;
+                topRows[i].supportRichText = true;
+                topScores[i] = Ui.Label("Score" + i, tcard, 34, Ui.DeepRed, TextAnchor.MiddleRight, mid, new Vector2(0f, y), new Vector2(660f, 54f));
+                topScores[i].font = Ui.NoticeFont;
+                topScores[i].GetComponent<Outline>().enabled = false;
+            }
+            topStatus = Ui.Label("Status", tcard, 32, Ui.Ink, TextAnchor.MiddleCenter, mid, new Vector2(0f, 60f), new Vector2(700f, 200f));
+            topStatus.GetComponent<Outline>().enabled = false;
+            Ui.Button("Back", tcard, new Vector2(0f, -360f), new Vector2(380f, 86f), out topBack, CloseOverlays, primary: false);
+            var tanim = topPanel.AddComponent<PauseAnim>();
+            tanim.Init(tcard);
+            topPanel.SetActive(false);
+
+            // ---- Nickname: a plate above the Nutcracker (tap to change) and the first-run sign-up card.
+            Ui.Button("Nick", content, new Vector2(SideX, 425f), new Vector2(400f, 64f), out nickPlate, () =>
+            {
+                audio.Play(Sfx.Click);
+                OpenNick();
+            }, primary: false);
+            nickPlate.color = Ui.Gold;
+            nickPlate.resizeTextMaxSize = 36;
+            nickPlate.supportRichText = false;
+            var np = Ui.Panel("NickPanel", rt, new Color(0.03f, 0.01f, 0.02f, 0.8f));
+            nickPanel = np.gameObject;
+            var nfill = Ui.Box("Card", np, Vector2.zero, new Vector2(820f, 560f), Ui.Paper, Ui.Gold, 10f);
+            var ncard = (RectTransform)nfill.transform.parent.parent;
+            var nribbon = Ui.Box("Ribbon", ncard, new Vector2(0f, 270f), new Vector2(600f, 120f), Ui.Red, Ui.Gold, 6f);
+            nickHeader = Ui.Title("Header", nribbon.transform, 56, Ui.Cream, TextAnchor.MiddleCenter, mid, new Vector2(0f, 4f), new Vector2(570f, 110f));
+            nickText = Ui.Label("Text", ncard, 30, Ui.Ink, TextAnchor.MiddleCenter, mid, new Vector2(0f, 140f), new Vector2(700f, 100f));
+            nickText.GetComponent<Outline>().enabled = false;
+            nickInput = Ui.Input("Field", ncard, new Vector2(0f, 20f), new Vector2(560f, 84f), 40, Leaderboard.NameMax, out var nickPh);
+            nickPh.text = "";
+            nickInput.onEndEdit.AddListener(_ =>
+            {
+                var kb = UnityEngine.InputSystem.Keyboard.current;
+                if (kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame)) ConfirmNick();
+            });
+            nickStatus = Ui.Label("Status", ncard, 28, Ui.DeepRed, TextAnchor.MiddleCenter, mid, new Vector2(0f, -60f), new Vector2(700f, 50f));
+            nickStatus.GetComponent<Outline>().enabled = false;
+            Ui.Button("Ok", ncard, new Vector2(0f, -170f), new Vector2(400f, 96f), out nickOk, ConfirmNick);
+            var nanim = nickPanel.AddComponent<PauseAnim>();
+            nanim.Init(ncard);
+            nickPanel.SetActive(false);
+
             anim.SetTitle(title, subtitle, buttons);
             Loc.Changed += Refresh;
             Wallet.Changed += Refresh;
@@ -136,7 +211,7 @@ namespace Krakatuk
         bool introPlayed;
 
         /// <summary>An overlay (level select / settings) is open: Esc should close it, not leave the menu.</summary>
-        public bool OverlayOpen => map.Visible || skins.Visible || settingsPanel.activeSelf;
+        public bool OverlayOpen => map.Visible || skins.Visible || settingsPanel.activeSelf || topPanel.activeSelf || nickPanel.activeSelf;
 
         public void Show(bool visible)
         {
@@ -144,14 +219,88 @@ namespace Krakatuk
             map.Hide();
             skins.Hide();
             settingsPanel.SetActive(false);
+            topPanel.SetActive(false);
+            nickPanel.SetActive(false);
             if (!visible) return;
             Refresh();
+            if (Leaderboard.PlayerName.Length == 0) OpenNick();   // first run: pick a nickname
             anim.Play(full: !introPlayed);
             introPlayed = true;
         }
 
+        int topRequest;
+
+        void OpenNick()
+        {
+            nickPanel.SetActive(true);
+            nickPanel.transform.SetAsLastSibling();
+            nickInput.text = Leaderboard.PlayerName;
+            nickStatus.text = "";
+            nickChecking = false;
+            nickInput.ActivateInputField();
+        }
+
+        void ConfirmNick()
+        {
+            if (nickChecking) return;
+            string name = Leaderboard.CleanName(nickInput.text);
+            if (name.Length == 0) { nickInput.ActivateInputField(); return; }
+            if (name == Leaderboard.PlayerName) { CloseNick(); return; }
+            nickChecking = true;
+            nickStatus.text = Loc.T("nick_checking");
+            Leaderboard.NameTaken(name, taken =>
+            {
+                nickChecking = false;
+                if (!nickPanel.activeSelf) return;
+                if (taken == true) { nickStatus.text = Loc.T("nick_taken"); nickInput.ActivateInputField(); return; }
+                Leaderboard.PlayerName = name;   // offline (null): accept, the board is checked next time
+                CloseNick();
+            });
+        }
+
+        void CloseNick()
+        {
+            audio.Play(Sfx.Click);
+            nickPanel.SetActive(false);
+            Refresh();
+        }
+
+        void OpenTop()
+        {
+            topPanel.SetActive(true);
+            topPanel.transform.SetAsLastSibling();
+            for (int i = 0; i < topRows.Length; i++) topRows[i].text = topScores[i].text = "";
+            if (!Leaderboard.Enabled) { topStatus.text = Loc.T("top_off"); return; }
+            topStatus.text = Loc.T("top_loading");
+            int request = ++topRequest;
+            Leaderboard.Top(rows =>
+            {
+                if (request != topRequest || !topPanel.activeSelf) return;
+                if (rows == null) { topStatus.text = Loc.T("top_error"); return; }
+                topStatus.text = rows.Length == 0 ? Loc.T("top_empty") : "";
+                string mine = Leaderboard.PlayerName;
+                for (int i = 0; i < topRows.Length; i++)
+                {
+                    if (i >= rows.Length) { topRows[i].text = topScores[i].text = ""; continue; }
+                    var r = rows[i];
+                    string name = r.name == mine && mine.Length > 0 ? $"<color=#9b1b1b>{Escape(r.name)}</color>" : Escape(r.name);
+                    topRows[i].text = $"{i + 1}.  {name}<color=#6b4a2a>   ·   {Loc.T("top_waves", r.waves)}</color>";
+                    topScores[i].text = r.score.ToString();
+                }
+            });
+        }
+
+        static string Escape(string s) => s.Replace("<", "‹").Replace(">", "›");
+
         void OpenLevels()
         {
+            map.Open();
+        }
+
+        /// <summary>Title with the story map already open (after a won level: the trail grows to the next marker).</summary>
+        public void ShowMap()
+        {
+            Show(true);
             map.Open();
         }
 
@@ -167,8 +316,11 @@ namespace Krakatuk
         {
             if (map.Visible) { map.Close(); return; }
             if (skins.Visible) { skins.Close(); return; }
+            if (nickPanel.activeSelf && Leaderboard.PlayerName.Length == 0) return;   // a nickname is required
             audio.Play(Sfx.Click);
+            nickPanel.SetActive(false);
             settingsPanel.SetActive(false);
+            topPanel.SetActive(false);
         }
 
         void Refresh()
@@ -176,6 +328,14 @@ namespace Krakatuk
             anim.SetTitleText(Loc.T("title"));
             subtitle.text = Loc.T("subtitle");
             playLabel.text = Loc.T("play");
+            endlessLabel.text = Loc.T("endless_button", Progress.Best(Balance.EndlessNumber));
+            topLabel.text = Loc.T("top_button");
+            nickPlate.text = Leaderboard.PlayerName.Length > 0 ? Leaderboard.PlayerName : Loc.T("nick_hint");
+            nickHeader.text = Loc.T("nick_title");
+            nickText.text = Loc.T("nick_text");
+            nickOk.text = Loc.T("nick_ok");
+            topHeader.text = Loc.T("top_title");
+            topBack.text = Loc.T("back");
             roomLabel.text = Loc.T("room_button", Wallet.Coins);
             settingsLabel.text = Loc.T("settings");
             skinsLabel.text = Loc.T("skins");
@@ -216,7 +376,7 @@ namespace Krakatuk
 
             figure = new GameObject("Figure", typeof(RectTransform)).transform as RectTransform;
             figure.SetParent(content, false);
-            figure.anchoredPosition = new Vector2(-560f, -20f);
+            figure.anchoredPosition = new Vector2(-560f, -60f);   // room above for the nickname plate
 
             if (headSprite != null && jawSprite != null)
             {
@@ -226,7 +386,9 @@ namespace Krakatuk
                 mouthFrame.GetComponent<Image>().color = new Color(0.17f, 0.08f, 0.04f);   // the sprites' outline colour
                 mouthFrame.GetComponent<Image>().preserveAspect = false;
                 mouth = Ui.Icon("Mouth", figure, Shapes.Square, Vector2.zero, 10f).rectTransform;
-                mouth.GetComponent<Image>().color = new Color(0.3f, 0.07f, 0.07f);
+                var inside = Art.Get("mouth_inside");
+                if (inside != null) mouth.GetComponent<Image>().sprite = inside;
+                mouth.GetComponent<Image>().color = inside != null ? Color.white : new Color(0.3f, 0.07f, 0.07f);
                 mouth.GetComponent<Image>().preserveAspect = false;   // a square sprite stretched into the gap
                 jaw = Part("Jaw", jawSprite);
                 head = Part("Head", headSprite);
@@ -379,7 +541,7 @@ namespace Krakatuk
             float gap = Gap(t);
             jaw.anchoredPosition = new Vector2(0f, CutY - gap);
             mouth.anchoredPosition = MouthPos(gap);
-            float w = jaw.sizeDelta.x * MouthWidth;
+            float w = jaw.sizeDelta.x * MouthWidth * Skins.Mouth(Skins.Current);
             mouth.sizeDelta = new Vector2(w, gap);
             mouthFrame.anchoredPosition = mouth.anchoredPosition;
             mouthFrame.sizeDelta = new Vector2(w + 2f * MouthFrame, gap);   // side bars; head and jaw cover top and bottom

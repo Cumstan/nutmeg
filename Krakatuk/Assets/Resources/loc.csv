@@ -156,12 +156,12 @@ new_2;Уголь среди орехов и мыши в норках. В кон�
 new_3;Никаких щелкунчиков в руках: орех сам бежит к ёлке и прыгает по деревянным солдатам;Жаңғақ шыршаға өзі жүгіреді, ағаш солдаттардың үстінен секіреді;No jaws this time: the nut runs to the tree and hops on wooden soldiers
 new_4;Два щелкунчика сразу и орех Кракатук. Финал сказки;Бірден екі шақшақ және Кракатук жаңғағы. Ертегі соңы;Two nutcrackers at once and the Krakatuk nut. The finale
 brief_run_teeth;Укус или падение в яму — минус зуб. Зубов всего три;Тістеу не шұңқырға құлау — бір тіс кетеді. Тіс үшеу ғана;A bite or a fall costs a tooth. Three teeth in all
-run_boss;Великан Щелкун;Алып Шақшақ;The Giant Cracker
-run_boss_hint;Встань под гнилой зуб, пока челюсть не упала;Жақ түспей тұрып шірік тістің астына тұр;Stand under the rotten tooth before the jaw drops
-run_boss_done;Ворота открыты, беги к ёлке;Қақпа ашық, шыршаға жүгір;The gate is open, run to the tree
-fb_boss_tooth;Гнилой зуб вылетел;Шірік тіс ұшып кетті;Rotten tooth knocked out
-fb_boss_last;Последний гнилой;Соңғы шірік тіс;That was the last rotten one
-fb_boss_down;Великан повержен;Алып жеңілді;The giant is down
+run_boss;Ледяная капель;Мұзды тамшы;The Icicle Storm
+run_boss_hint;Сосульки дрожат — уходи из-под тени;Сүңгілер дірілдейді — көлеңкеден кет;Shaking icicles fall — step out of the shadows
+run_boss_done;Ворота поднялись, беги к ёлке;Қақпа көтерілді, шыршаға жүгір;The gate is up, run to the tree
+fb_boss_tooth;Увернулся;Жалт бердің;Dodged
+fb_boss_last;Последняя волна позади;Соңғы толқын артта;That was the last wave
+fb_boss_down;Капель кончилась;Тамшы тоқтады;The storm is over
 skins;Скины;Скиндер;Skins
 skin_classic;Классика;Классика;Classic
 skin_ice;Ледяной;Мұзды;Ice
@@ -171,3 +171,34 @@ skin_buy;Купить · {0};Сатып алу · {0};Buy · {0}
 skin_choose;Выбрать;Таңдау;Choose
 skin_chosen;Выбран;Таңдалды;Chosen
 skip;Пропустить;Өткізу;Skip
+fb_ice_hit;Сосулькой по макушке, −1 зуб;Сүңгі төбеге тиді, −1 тіс;Icicle on the head, −1 tooth
+endless;Бесконечная ночь;Шексіз түн;The Endless Night
+endless_button;Бесконечный · рекорд {0};Шексіз · рекорд {0};Endless · best {0}
+endless_hud;Бесконечный · волна {0};Шексіз · {0}-толқын;Endless · wave {0}
+endless_over;Ночь закончилась;Түн аяқталды;The night is over
+endless_text;Ты продержался волн: {0}. Каждые пять — звезда;Сен {0} толқынға шыдадың. Әр бесеуі — жұлдыз;You lasted {0} waves. Every five earn a star
+brief_endless;Волны без конца, каждая пятая — босс. Держись, пока есть зубы;Толқындар шексіз, әр бесінші — босс. Тісің барда шыда;Endless waves, every fifth is a boss. Hold on while you have teeth
+top_button;Таблица лидеров;Көшбасшылар;Leaderboard
+top_title;Лучшие ночи;Үздік түндер;Best nights
+top_waves;волн: {0};толқын: {0};waves: {0}
+top_loading;Загружаю…;Жүктелуде…;Loading…
+top_empty;Пока пусто. Будь первым;Әзірге бос. Бірінші бол;Empty so far. Be the first
+top_error;Нет связи с таблицей. Попробуй позже;Кестемен байланыс жоқ. Кейінірек көр;Can't reach the leaderboard. Try later
+top_off;Таблица лидеров ещё не подключена;Көшбасшылар кестесі әлі қосылмаған;The leaderboard is not connected yet
+res_waves;Волн пережито;Өткен толқындар;Waves survived
+name_hint;Твоё имя;Атың;Your name
+sending;Отправляю…;Жіберілуде…;Sending…
+sent;Результат в таблице: {0};Нәтиже кестеде: {0};On the leaderboard as {0}
+send_retry;Ещё раз;Қайтадан;Retry
+send_fail;Не удалось отправить в таблицу;Кестеге жіберу сәтсіз;Couldn't reach the leaderboard
+nick_title;Как тебя зовут?;Атың кім?;What's your name?
+nick_text;Ник для таблицы лидеров. Его можно сменить, нажав на табличку над щелкунчиком;Көшбасшылар кестесіне арналған лақап ат. Оны Щелкунчиктің үстіндегі тақтаны басып өзгертуге болады;Your nickname for the leaderboard. Tap the plate above the Nutcracker to change it
+nick_ok;Готово;Дайын;Done
+nick_hint;Ник;Лақап ат;Nickname
+nick_taken;Этот ник уже занят;Бұл лақап ат бос емес;That nickname is taken
+nick_checking;Проверяю ник…;Тексерілуде…;Checking…
+nuts;Орехи;Жаңғақтар;Nuts
+nutcrackers;Щелкунчики;Щелкунчиктер;Nutcrackers
+nut_walnut;Орех;Жаңғақ;Walnut
+nut_snowball;Снежок;Қар добы;Snowball
+nut_gold;Золотой орех;Алтын жаңғақ;Golden nut

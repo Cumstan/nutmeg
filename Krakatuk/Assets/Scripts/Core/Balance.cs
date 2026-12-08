@@ -55,6 +55,50 @@ namespace Krakatuk.Core
         // Two nutcrackers: left queue, right queue.
         static WaveSpec W2(NutSpec[] left, NutSpec[] right) => new() { Nuts = left, Nuts2 = right };
 
+        // ---- endless mode ----
+
+        public const int EndlessNumber = 0, EndlessBossEvery = 5;
+
+        public static LevelSpec Endless() => new()
+        {
+            Number = EndlessNumber, NameKey = "endless", Endless = true, MiniGames = 1, WinCoins = 0,
+            Waves = new EndlessWaves(),
+        };
+
+        /// <summary>
+        /// Endless wave <paramref name="i"/>: every 5th is a boss, the rest grow longer, faster and
+        /// meaner (coal, swinging and tiny zones join in). Deterministic per index.
+        /// </summary>
+        public static WaveSpec EndlessWave(int i)
+        {
+            int round = i / EndlessBossEvery;
+            if (i % EndlessBossEvery == EndlessBossEvery - 1)
+                return (round % 3) switch
+                {
+                    0 => W(GiantCoconut()),
+                    1 => W(MouseKingNut(4 + round / 3)),
+                    _ => W(Krakatuk()),
+                };
+            var rng = new System.Random(7919 * (i + 1));
+            float t = System.Math.Max(2.6f, 5f - 0.14f * i);
+            var pool = new List<System.Func<NutSpec>> { () => Hazel(t), () => Walnut(t) };
+            if (i >= 1) pool.Add(() => Almond(t));
+            if (i >= 2) pool.Add(() => Coconut(t));
+            if (i >= 3) pool.Add(() => Pistachio(t));
+            if (i >= 6) pool.Add(() => Cedar(t));
+            if (i >= 8) pool.RemoveAt(0);   // no more easy hazelnuts
+            int count = 4 + System.Math.Min(i / 2, 6);
+            var nuts = new NutSpec[count];
+            int lastCoal = -2;
+            for (int n = 0; n < count; n++)
+            {
+                bool coal = i >= 2 && n > 0 && n - lastCoal > 1 && rng.NextDouble() < 0.18 + 0.01 * System.Math.Min(i, 12);
+                if (coal) lastCoal = n;
+                nuts[n] = coal ? Coal() : pool[rng.Next(pool.Count)]();
+            }
+            return W(nuts);
+        }
+
         public static IReadOnlyList<LevelSpec> Levels()
         {
             const float t1 = 5f, t2 = 4.2f, t3 = 4.6f;   // L3 is slower per nut: two jaws at once
@@ -104,5 +148,25 @@ namespace Krakatuk.Core
                 },
             };
         }
+    }
+
+    /// <summary>An endless, lazily generated wave list (Count is effectively infinite).</summary>
+    public sealed class EndlessWaves : IReadOnlyList<WaveSpec>
+    {
+        readonly Dictionary<int, WaveSpec> cache = new();
+
+        public int Count => int.MaxValue;
+
+        public WaveSpec this[int index]
+        {
+            get
+            {
+                if (!cache.TryGetValue(index, out var w)) cache[index] = w = Balance.EndlessWave(index);
+                return w;
+            }
+        }
+
+        public IEnumerator<WaveSpec> GetEnumerator() { for (int i = 0; ; i++) yield return this[i]; }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 }

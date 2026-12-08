@@ -74,7 +74,7 @@ namespace Krakatuk
             hud = new Hud(canvas, Pause);
             juice = gameObject.AddComponent<Juice>();
             juice.Init(cam, canvas);   // flash sits above HUD, below menus
-            title = new TitleScreen(canvas, levels, audio, OnLevelChosen, OnRoom);
+            title = new TitleScreen(canvas, levels, audio, OnLevelChosen, OnRoom, OnEndless);
             roomScreen = new RoomScreen(canvas, OnBuy, OnMenu);
             result = new ResultScreen(canvas, audio, OnMenu);
             intro = IntroPlayer.Create(canvas);
@@ -120,6 +120,17 @@ namespace Krakatuk
             intro.Play(number, () => StartLevel(number));
         }
 
+        void OnEndless()
+        {
+            audio.Play(Sfx.Click);
+            StartLevel(Balance.EndlessNumber);
+        }
+
+        /// <summary>HUD / pause title: «3. Орех в бегах», or «Бесконечный · волна 7».</summary>
+        string LevelTitle() => level.Endless
+            ? Loc.T("endless_hud", (session?.WaveIndex ?? 0) + 1)
+            : Loc.T("level_button", level.Number, Loc.T(level.NameKey));
+
         void OnMenu()
         {
             audio.Play(Sfx.Click);
@@ -160,7 +171,7 @@ namespace Krakatuk
             ClearMini();
             room.Dimmed = true;
             room.RoomLayout = false;
-            level = levels[number - 1];
+            level = number == Balance.EndlessNumber ? Balance.Endless() : levels[number - 1];
             session = new GameSession(level.Waves, level.Lanes);
             minisLeft = level.MiniGames;
             nextMiniKind = rng.Next(MiniGames.Kinds);
@@ -185,7 +196,7 @@ namespace Krakatuk
             stage.NewNut();
             hud.Show(true);
             hud.Hint("");
-            hud.Level(() => Loc.T("level_button", level.Number, Loc.T(level.NameKey)));
+            hud.Level(LevelTitle);
             stage.Render(session);
             hud.Render(session, runCoins);
             if (level.Platformer) { StartRunLevel(); return; }
@@ -262,12 +273,12 @@ namespace Krakatuk
                 case RunEvent.Fell:
                     if (ev == RunEvent.Hurt && run.InArena) juice.AddTrauma(0.6f);
                     audio.Play(Sfx.Crush);
-                    hud.Feedback(Loc.T(ev == RunEvent.Fell ? "fb_fall" : "fb_hurt"), Ui.Red);
+                    hud.Feedback(Loc.T(ev == RunEvent.Fell ? "fb_fall" : run.InArena && run.Boss != BossPhase.Defeated ? "fb_ice_hit" : "fb_hurt"), Ui.Red);
                     juice.Feedback(FeelTier.Large, pos, new Color(0.55f, 0.35f, 0.2f), bad: true);
                     if (session.Damage() == SessionEvent.Lost) { runPlaying = false; EndRun(); }
                     break;
                 case RunEvent.BossWarn:
-                    if (run.BossKnocked == 0 && run.BossTime < 0.1f && !bossMusic)
+                    if (!bossMusic)
                     {
                         bossMusic = true;
                         audio.PlayMusic(Music.Boss);
@@ -283,9 +294,9 @@ namespace Krakatuk
                 case RunEvent.BossHit:
                     session.AddScore(NutRun.StompPoints * 2);
                     audio.Play(Sfx.Crack);
-                    juice.AddTrauma(0.6f);
-                    hud.Feedback(Loc.T(run.BossKnocked >= NutRun.BossRotten ? "fb_boss_last" : "fb_boss_tooth"), Ui.Gold);
-                    juice.Feedback(FeelTier.Large, pos, new Color(0.52f, 0.43f, 0.22f));
+                    juice.AddTrauma(0.35f);
+                    hud.Feedback(Loc.T(run.BossWave >= NutRun.BossWaves - 1 ? "fb_boss_last" : "fb_boss_tooth"), Ui.Gold);
+                    juice.Feedback(FeelTier.Large, pos, new Color(0.75f, 0.9f, 1f));
                     break;
                 case RunEvent.BossDown:
                     session.AddScore(NutRun.BossPoints);
@@ -330,6 +341,7 @@ namespace Krakatuk
         System.Collections.IEnumerator ShowResultAfterImpact()
         {
             if (session.Won) runCoins += level.WinCoins;
+            if (level.Endless) runCoins += 2 * session.WaveIndex;   // two coins per survived wave
             Wallet.Add(runCoins);
             bool record = Progress.Submit(level.Number, session.Score, session.Won, levels.Count, ResultScreen.Stars(session));
             audio.Play(session.Won ? Sfx.Win : Sfx.Lose, 0f);
@@ -340,8 +352,8 @@ namespace Krakatuk
             hud.Show(false);
 
             int number = level.Number;
-            System.Action next = session.Won && number < levels.Count
-                ? () => { audio.Play(Sfx.Click); StartLevel(number + 1); }
+            System.Action next = session.Won && !level.Endless && number < levels.Count
+                ? () => { audio.Play(Sfx.Click); EnterTitle(); title.ShowMap(); }   // back to the map: the next chapter is picked there
                 : null;
             result.Show(session, level, record, runCoins, () => { audio.Play(Sfx.Click); StartLevel(number); }, next);
         }
@@ -509,7 +521,8 @@ namespace Krakatuk
             {
                 shownWave = session.WaveIndex;
                 bool boss = session.CurrentWave.IsBoss;
-                hud.Level(() => Loc.T("level_button", level.Number, Loc.T(level.NameKey)));
+                if (level.Endless && shownWave % Balance.EndlessBossEvery == 0) minisLeft = level.MiniGames;   // one mini-game per round
+                hud.Level(LevelTitle);
                 if (shownWave > 0 || level.Number > 1)
                 {
                     if (!boss) { int w = shownWave; hud.Banner(() => w == 0 ? Loc.T(level.NameKey) : Loc.T("wave_n", w + 1), BannerSeconds); }
@@ -573,7 +586,7 @@ namespace Krakatuk
             Juice.Paused = true;
             Time.timeScale = 0f;
             audio.Play(Sfx.Click, 0f);
-            pause.Show(() => Loc.T("level_button", level.Number, Loc.T(level.NameKey)) + " · " + Loc.T("score", session.Score));
+            pause.Show(() => LevelTitle() + " · " + Loc.T("score", session.Score));
         }
 
         void Resume()
@@ -634,6 +647,7 @@ namespace Krakatuk
         static List<BriefRow> LevelRows(LevelSpec l)
         {
             var rows = new List<BriefRow>();
+            if (l.Endless) rows.Add(new BriefRow(Loc.T("brief_endless"), iconText: "∞"));
             if (l.Lanes == 1)
             {
                 rows.Add(new BriefRow(Loc.T(Touch ? "brief_hold_touch" : "brief_hold"),
@@ -722,7 +736,8 @@ namespace Krakatuk
             nextMiniKind = (nextMiniKind + 1) % MiniGames.Kinds;   // alternate for variety
 
             board.DropIn(screenFit.HalfWidth);
-            mini = MiniGames.Create(kind, level.Number, rng, board.HalfWidth - 0.8f, board.HalfHeight);
+            int miniLevel = level.Endless ? Mathf.Clamp(1 + session.WaveIndex / Balance.EndlessBossEvery, 1, 3) : level.Number;
+            mini = MiniGames.Create(kind, miniLevel, rng, board.HalfWidth - 0.8f, board.HalfHeight);
             if (mini is MouseHoles mice) miceView.Show(mice);
             if (mini is ShellGame) shellView.Show();
             miniPhase = MiniPhase.Drop;

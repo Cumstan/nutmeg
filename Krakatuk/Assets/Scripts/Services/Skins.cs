@@ -11,13 +11,23 @@ namespace Krakatuk
         const string CurrentKey = "skin";
 
         /// <summary>Shop order. Ids are loc keys ("skin_" + id).</summary>
-        public static readonly (string id, int price, Color tint)[] All =
+        /// mouth: the skin art's jaw width at the mouth line relative to the classic jaw (352 px of 568),
+        /// so the dark mouth between head and jaw matches the painted jaw.
+        public static readonly (string id, int price, Color tint, float mouth)[] All =
         {
-            ("classic", 0, Color.white),
-            ("ice", 40, new Color(0.74f, 0.88f, 1f)),
-            ("gingerbread", 60, new Color(0.93f, 0.74f, 0.55f)),
-            ("gold", 90, new Color(1f, 0.87f, 0.5f)),
+            ("classic", 0, Color.white, 1f),
+            ("ice", 40, new Color(0.74f, 0.88f, 1f), 0.62f),
+            ("gingerbread", 60, new Color(0.93f, 0.74f, 0.55f), 0.73f),
+            ("gold", 90, new Color(1f, 0.87f, 0.5f), 0.68f),
         };
+
+        /// <summary>Mouth width factor for the skin (1 when it is only a tint over the classic art).</summary>
+        public static float Mouth(string id)
+        {
+            if (Art.Get("nutcracker_jaw_" + id) == null) return 1f;
+            foreach (var s in All) if (s.id == id) return s.mouth;
+            return 1f;
+        }
 
         public static event System.Action Changed;
 

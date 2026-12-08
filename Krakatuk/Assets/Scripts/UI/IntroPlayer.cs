@@ -13,7 +13,7 @@ namespace Krakatuk
     public sealed class IntroPlayer : MonoBehaviour
     {
         /// <summary>Levels that have an intro file. Add the number when its mp4 lands in StreamingAssets/Video.</summary>
-        static readonly int[] WithIntro = { 1, 2 };
+        static readonly int[] WithIntro = { 1, 2, 3, 4 };
 
         VideoPlayer player;
         RenderTexture target;

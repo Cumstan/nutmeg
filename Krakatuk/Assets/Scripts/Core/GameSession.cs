@@ -77,6 +77,7 @@ namespace Krakatuk.Core
         public IReadOnlyList<Lane> Lanes => lanes;
         public WaveSpec CurrentWave => waves[WaveIndex];
         public int WaveCount => waves.Count;
+        public bool Endless => waves is EndlessWaves;
         public float Multiplier => Streak >= 6 ? 2f : Streak >= 3 ? 1.5f : 1f;
 
         // Lane-0 shortcuts (single-nutcracker levels, tests).

@@ -64,7 +64,7 @@ namespace Krakatuk
             {
                 var img = panel.GetComponent<Image>();
                 img.sprite = mapArt;
-                img.color = Color.white;
+                img.color = new Color(0.6f, 0.57f, 0.55f);   // dimmed, so the markers and the trail read on top
             }
             else Decorate(sheet);
             var ribbon = Ui.Box("Ribbon", panel, new Vector2(0f, 452f), new Vector2(620f, 116f), Ui.Red, Ui.Gold, 6f);

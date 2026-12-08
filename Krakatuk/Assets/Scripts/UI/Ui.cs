@@ -170,6 +170,27 @@ namespace Krakatuk
             return img;
         }
 
+        /// <summary>Single-line text field on a cream rounded plate.</summary>
+        public static InputField Input(string name, Transform parent, Vector2 pos, Vector2 size, int fontSize, int limit, out Text placeholder)
+        {
+            var c = new Vector2(0.5f, 0.5f);
+            var plate = RoundedImage(name, parent, pos, size, new Color(1f, 0.97f, 0.9f));
+            plate.raycastTarget = true;
+            var text = Label("Text", plate.transform, fontSize, Ink, TextAnchor.MiddleCenter, c, Vector2.zero, size - new Vector2(40f, 8f));
+            text.GetComponent<Outline>().enabled = false;
+            text.supportRichText = false;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            placeholder = Label("Placeholder", plate.transform, fontSize, new Color(0.3f, 0.2f, 0.15f, 0.45f), TextAnchor.MiddleCenter, c, Vector2.zero, size - new Vector2(40f, 8f));
+            placeholder.GetComponent<Outline>().enabled = false;
+            var input = plate.gameObject.AddComponent<InputField>();
+            input.targetGraphic = plate;
+            input.textComponent = text;
+            input.placeholder = placeholder;
+            input.characterLimit = limit;
+            input.lineType = InputField.LineType.SingleLine;
+            return input;
+        }
+
         /// <summary>Festive button: shadow, gold rim, red fill with a gloss strip, Lobster label, hover/press bounce.</summary>
         public static Button Button(string name, Transform parent, Vector2 pos, Vector2 size,
                                     out Text label, System.Action onClick, bool primary = true)
