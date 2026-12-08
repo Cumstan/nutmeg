@@ -60,6 +60,13 @@ namespace Krakatuk
             music.Play();
         }
 
+        /// <summary>Silence the music (cutscenes have their own sound); the next PlayMusic starts it again.</summary>
+        public void StopMusic()
+        {
+            music.Stop();
+            current = null;
+        }
+
         AudioClip Load(string name)
         {
             if (!cache.TryGetValue(name, out var clip))

@@ -36,7 +36,7 @@ namespace Krakatuk
         RainView rainView;
         NutRunView runView;
         NutRun run;
-        bool runPlaying;
+        bool runPlaying, bossMusic;
         MiceView miceView;
         ShellView shellView;
         TitleScreen title;
@@ -46,6 +46,7 @@ namespace Krakatuk
         RoomScreen roomScreen;
         Hud hud;
         ResultScreen result;
+        IntroPlayer intro;
         ScreenFit screenFit;
         Juice juice;
         Camera cam;
@@ -76,6 +77,7 @@ namespace Krakatuk
             title = new TitleScreen(canvas, levels, audio, OnLevelChosen, OnRoom);
             roomScreen = new RoomScreen(canvas, OnBuy, OnMenu);
             result = new ResultScreen(canvas, audio, OnMenu);
+            intro = IntroPlayer.Create(canvas);
             brief = new BriefingCard(canvas, respectPause: true);
             pause = new PauseScreen(canvas, audio, Resume, RestartFromPause, HowToFromPause, MenuFromPause);
             help = new BriefingCard(canvas, respectPause: false);
@@ -92,6 +94,8 @@ namespace Krakatuk
         {
             Unpause();
             brief.Hide();
+            room.Dimmed = false;
+            room.RoomLayout = false;
             state = State.Title;
             StopAllCoroutines();
             juice.ResetAll();
@@ -110,7 +114,10 @@ namespace Krakatuk
         void OnLevelChosen(int number)
         {
             audio.Play(Sfx.Click);
-            StartLevel(number);
+            if (!IntroPlayer.Has(number)) { StartLevel(number); return; }
+            audio.StopMusic();
+            title.Show(false);
+            intro.Play(number, () => StartLevel(number));
         }
 
         void OnMenu()
@@ -122,6 +129,8 @@ namespace Krakatuk
         void OnRoom()
         {
             audio.Play(Sfx.Click);
+            room.Dimmed = false;
+            room.RoomLayout = true;
             state = State.Room;
             title.Show(false);
             roomScreen.Show(true);
@@ -149,6 +158,8 @@ namespace Krakatuk
             StopAllCoroutines();
             juice.ResetAll();
             ClearMini();
+            room.Dimmed = true;
+            room.RoomLayout = false;
             level = levels[number - 1];
             session = new GameSession(level.Waves, level.Lanes);
             minisLeft = level.MiniGames;
@@ -168,6 +179,7 @@ namespace Krakatuk
             title.Show(false);
             result.Hide();
             stage.Configure(level.Lanes);
+            stage.ApplySkin();
             stage.SetTutorial(level.Number == 1);
             stage.SetVisible(true);
             stage.NewNut();
@@ -189,6 +201,7 @@ namespace Krakatuk
             stage.SetTutorial(false);
             run = new NutRun(level.Number, rng);
             runPlaying = false;
+            bossMusic = false;
             runView.Show(run);
             runView.Render(run, screenFit.HalfWidth);
             audio.PlayMusic(Music.Game);
@@ -247,10 +260,39 @@ namespace Krakatuk
                     break;
                 case RunEvent.Hurt:
                 case RunEvent.Fell:
+                    if (ev == RunEvent.Hurt && run.InArena) juice.AddTrauma(0.6f);
                     audio.Play(Sfx.Crush);
                     hud.Feedback(Loc.T(ev == RunEvent.Fell ? "fb_fall" : "fb_hurt"), Ui.Red);
                     juice.Feedback(FeelTier.Large, pos, new Color(0.55f, 0.35f, 0.2f), bad: true);
                     if (session.Damage() == SessionEvent.Lost) { runPlaying = false; EndRun(); }
+                    break;
+                case RunEvent.BossWarn:
+                    if (run.BossKnocked == 0 && run.BossTime < 0.1f && !bossMusic)
+                    {
+                        bossMusic = true;
+                        audio.PlayMusic(Music.Boss);
+                        hud.Hint(() => Loc.T("run_boss_hint"));
+                        hud.Feedback(Loc.T("run_boss"), Ui.Red);
+                    }
+                    audio.Play(Sfx.Timeout, 0f);
+                    break;
+                case RunEvent.BossSlam:
+                    audio.Play(Sfx.Under);
+                    juice.AddTrauma(0.45f);
+                    break;
+                case RunEvent.BossHit:
+                    session.AddScore(NutRun.StompPoints * 2);
+                    audio.Play(Sfx.Crack);
+                    juice.AddTrauma(0.6f);
+                    hud.Feedback(Loc.T(run.BossKnocked >= NutRun.BossRotten ? "fb_boss_last" : "fb_boss_tooth"), Ui.Gold);
+                    juice.Feedback(FeelTier.Large, pos, new Color(0.52f, 0.43f, 0.22f));
+                    break;
+                case RunEvent.BossDown:
+                    session.AddScore(NutRun.BossPoints);
+                    audio.Play(Sfx.Win, 0f);
+                    audio.PlayMusic(Music.Game);
+                    hud.Hint(() => Loc.T("run_boss_done"));
+                    hud.Feedback(Loc.T("fb_boss_down"), Ui.Gold);
                     break;
                 case RunEvent.Finished:
                     runPlaying = false;
@@ -267,7 +309,7 @@ namespace Krakatuk
             Touch ? new BriefRow(Loc.T("brief_run_auto"), Keys("touch_tap")) : new BriefRow(Loc.T("brief_run_move"), iconText: "A  D"),
             new BriefRow(Loc.T("brief_run_jump"), Touch ? Keys("touch_tap") : Keys("keyboard_space")),
             new BriefRow(Loc.T("brief_run_stomp"), iconText: "!"),
-            new BriefRow(Loc.T("brief_run_teeth"), iconText: "●●●"),
+            TeethRow("brief_run_teeth"),
         };
 
         void BeginLevel()
@@ -310,6 +352,7 @@ namespace Krakatuk
         {
             screenFit.Update();
             room.Tick();
+            if (intro.Playing) return;   // the cutscene handles its own keys
             var kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame)
             {
@@ -581,6 +624,13 @@ namespace Krakatuk
         static Sprite[] Keys(params string[] names) => System.Array.ConvertAll(names, Key);
         const string BoostIcons = "♥≈↔◆";
 
+        /// <summary>The lives row: three tooth icons (the same art as the HUD), dots if the art is missing.</summary>
+        static BriefRow TeethRow(string key)
+        {
+            var tooth = Art.Get("ui_tooth");
+            return tooth != null ? new BriefRow(Loc.T(key), new[] { tooth, tooth, tooth }) : new BriefRow(Loc.T(key), iconText: "●●●");
+        }
+
         static List<BriefRow> LevelRows(LevelSpec l)
         {
             var rows = new List<BriefRow>();
@@ -592,7 +642,7 @@ namespace Krakatuk
                 rows.Add(l.Number == 1
                     ? new BriefRow(Loc.T("brief_minis"), iconText: BoostIcons)
                     : new BriefRow(Loc.T("brief_coal"), iconText: "!"));
-                rows.Add(new BriefRow(Loc.T("brief_teeth"), iconText: "●●●"));
+                rows.Add(TeethRow("brief_teeth"));
             }
             else
             {
@@ -601,7 +651,7 @@ namespace Krakatuk
                 rows.Add(new BriefRow(Loc.T(Touch ? "brief_right_touch" : "brief_right"),
                                       Touch ? Keys("touch_tap_hold") : Keys("keyboard_j", "mouse_right")));
                 rows.Add(new BriefRow(Loc.T("brief_two_gauges"), gauge: true));
-                rows.Add(new BriefRow(Loc.T("brief_teeth_shared"), iconText: "●●●"));
+                rows.Add(TeethRow("brief_teeth_shared"));
             }
             return rows;
         }
@@ -640,6 +690,7 @@ namespace Krakatuk
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb.f9Key.wasPressedThisFrame && state == State.Playing) StartMini();
+            if (kb.f7Key.wasPressedThisFrame && state == State.Run && run != null) run.Warp(run.ArenaX + 0.5f);   // to the boss
             if (kb.f8Key.wasPressedThisFrame && state == State.Playing) { nextMiniKind = 2; StartMini(); }   // shell game
             if (kb.f10Key.wasPressedThisFrame && state == State.Title)
             {

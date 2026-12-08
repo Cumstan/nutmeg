@@ -59,7 +59,14 @@ namespace Krakatuk
             var panel = Ui.Panel("Map", parent, Ui.Paper);
             root = panel.gameObject;
             var sheet = panel;
-            Decorate(sheet);
+            // A painted map (map_bg, 16:9) replaces the plain paper when it exists; the stamps then step aside.
+            if (Art.Get("map_bg") is { } mapArt)
+            {
+                var img = panel.GetComponent<Image>();
+                img.sprite = mapArt;
+                img.color = Color.white;
+            }
+            else Decorate(sheet);
             var ribbon = Ui.Box("Ribbon", panel, new Vector2(0f, 452f), new Vector2(620f, 116f), Ui.Red, Ui.Gold, 6f);
             header = Ui.Title("Header", ribbon.transform, 62, Ui.Cream, TextAnchor.MiddleCenter, mid, new Vector2(0f, 4f), new Vector2(590f, 106f));
 

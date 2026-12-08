@@ -94,3 +94,64 @@ public class NutRunFrameTests
         Assert.AreEqual(0f, run.Y, 0.01f);
     }
 }
+
+public class NutRunBossTests
+{
+    const float Dt = 1f / 60f;
+
+    static void Put(NutRun run, float x)
+    {
+        typeof(NutRun).GetProperty("X").SetValue(run, x);
+        typeof(NutRun).GetProperty("Y").SetValue(run, 0f);
+    }
+
+    /// <summary>Runs until the given event (or a timeout), holding the hero at x each frame.</summary>
+    static RunEvent RunUntilBite(NutRun run, System.Func<float> x)
+    {
+        for (int i = 0; i < 60 * 10; i++)
+        {
+            Put(run, x());
+            var ev = run.Tick(Dt, 0f, false, false);
+            if (ev is RunEvent.BossHit or RunEvent.Hurt or RunEvent.BossDown or RunEvent.BossSlam) return ev;
+        }
+        return RunEvent.None;
+    }
+
+    [Test]
+    public void StandingUnderRottenTooth_BreaksIt_TwiceDefeatsBoss_OpensGate()
+    {
+        var run = new NutRun(3, new System.Random(5));
+        Assert.Contains(run.BossGate, (System.Collections.ICollection)run.Solids);
+        Assert.AreEqual(RunEvent.BossHit, RunUntilBite(run, () => run.ToothX(run.TargetTooth)));
+        Assert.AreEqual(1, run.BossKnocked);
+        Assert.AreEqual(RunEvent.BossHit, RunUntilBite(run, () => run.ToothX(run.TargetTooth)));
+        RunEvent last = RunEvent.None;
+        for (int i = 0; i < 120 && last != RunEvent.BossDown; i++) last = run.Tick(Dt, 0f, false, false);
+        Assert.AreEqual(RunEvent.BossDown, last);
+        Assert.AreEqual(BossPhase.Defeated, run.Boss);
+        foreach (var s in run.Solids) Assert.AreNotEqual(run.BossGate.X, s.X, "gate removed");
+    }
+
+    [Test]
+    public void StandingUnderHealthyTooth_Bites()
+    {
+        var run = new NutRun(3, new System.Random(5));
+        int healthy = 1;   // tooth 0 sits at the arena door, before the giant wakes
+        while (run.IsRotten(healthy)) healthy++;
+        Assert.AreEqual(RunEvent.Hurt, RunUntilBite(run, () => run.ToothX(healthy)));
+        Assert.AreEqual(1, run.Hits);
+        Assert.AreEqual(0, run.BossKnocked);
+    }
+
+    [Test]
+    public void RottenTeeth_AreTwoDistinctInnerTeeth()
+    {
+        for (int seed = 0; seed < 50; seed++)
+        {
+            var run = new NutRun(3, new System.Random(seed));
+            int count = 0;
+            for (int i = 0; i < NutRun.BossTeeth; i++) if (run.IsRotten(i)) count++;
+            Assert.AreEqual(2, count, $"seed {seed}");
+        }
+    }
+}

@@ -41,8 +41,12 @@ namespace Krakatuk
 
         static readonly Dictionary<string, Sprite> cache = new();
 
-        public static NutLook Look(string id) =>
-            Looks.TryGetValue(id, out var look) ? look : new NutLook("nut_hazel", Color.white, 1f, Shell);
+        public static NutLook Look(string id)
+        {
+            // Real coal art replaces the darkened walnut when it is present.
+            if (id == "coal" && Get("nut_coal") != null) return new NutLook("nut_coal", Color.white, 0.95f, CoalTint);
+            return Looks.TryGetValue(id, out var look) ? look : new NutLook("nut_hazel", Color.white, 1f, Shell);
+        }
 
         /// <summary>Sprite by file name, or null if the art is missing.</summary>
         public static Sprite Get(string name)

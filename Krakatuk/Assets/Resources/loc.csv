@@ -156,3 +156,18 @@ new_2;Уголь среди орехов и мыши в норках. В кон�
 new_3;Никаких щелкунчиков в руках: орех сам бежит к ёлке и прыгает по деревянным солдатам;Жаңғақ шыршаға өзі жүгіреді, ағаш солдаттардың үстінен секіреді;No jaws this time: the nut runs to the tree and hops on wooden soldiers
 new_4;Два щелкунчика сразу и орех Кракатук. Финал сказки;Бірден екі шақшақ және Кракатук жаңғағы. Ертегі соңы;Two nutcrackers at once and the Krakatuk nut. The finale
 brief_run_teeth;Укус или падение в яму — минус зуб. Зубов всего три;Тістеу не шұңқырға құлау — бір тіс кетеді. Тіс үшеу ғана;A bite or a fall costs a tooth. Three teeth in all
+run_boss;Великан Щелкун;Алып Шақшақ;The Giant Cracker
+run_boss_hint;Встань под гнилой зуб, пока челюсть не упала;Жақ түспей тұрып шірік тістің астына тұр;Stand under the rotten tooth before the jaw drops
+run_boss_done;Ворота открыты, беги к ёлке;Қақпа ашық, шыршаға жүгір;The gate is open, run to the tree
+fb_boss_tooth;Гнилой зуб вылетел;Шірік тіс ұшып кетті;Rotten tooth knocked out
+fb_boss_last;Последний гнилой;Соңғы шірік тіс;That was the last rotten one
+fb_boss_down;Великан повержен;Алып жеңілді;The giant is down
+skins;Скины;Скиндер;Skins
+skin_classic;Классика;Классика;Classic
+skin_ice;Ледяной;Мұзды;Ice
+skin_gingerbread;Пряничный;Пряник;Gingerbread
+skin_gold;Золотой;Алтын;Golden
+skin_buy;Купить · {0};Сатып алу · {0};Buy · {0}
+skin_choose;Выбрать;Таңдау;Choose
+skin_chosen;Выбран;Таңдалды;Chosen
+skip;Пропустить;Өткізу;Skip

@@ -32,13 +32,14 @@ public sealed class SpriteImport : AssetPostprocessor
 
         string file = System.IO.Path.GetFileNameWithoutExtension(assetPath);
         // Wide backdrops need more pixels; everything else stays small for the WebGL download.
-        ti.maxTextureSize = file is "room_bg" or "room_garland" or "mini_board" ? 2048 : 1024;
+        ti.maxTextureSize = file is "room_bg" or "room_garland" or "mini_board" or "map_bg" or "run_floor" ? 2048 : 1024;
         bool nutcracker = file.StartsWith("nutcracker");
         ti.spritePixelsPerUnit = nutcracker ? NutcrackerPpu : NutPpu;
         // Head and jaw pivot on the mouth line, so the jaw drops straight down from it.
         ti.spritePivot = file switch
         {
-            "nutcracker_head" or "nutcracker_jaw" => new Vector2(0.5f, NutcrackerCutPivot),
+            _ when file.StartsWith("nutcracker_head") || file.StartsWith("nutcracker_jaw") => new Vector2(0.5f, NutcrackerCutPivot),   // skins too
+            "boss_head" => new Vector2(0.5f, 0f),   // sits on the boss beam
             _ => new Vector2(0.5f, 0.5f),
         };
     }

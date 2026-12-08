@@ -34,6 +34,16 @@ namespace Krakatuk
             return int.MaxValue;
         }
 
+        /// <summary>Spend coins on something outside the room shop (skins).</summary>
+        public static bool TrySpend(int price)
+        {
+            if (price < 0 || Coins < price) return false;
+            PlayerPrefs.SetInt(CoinsKey, Coins - price);
+            PlayerPrefs.Save();
+            Changed?.Invoke();
+            return true;
+        }
+
         public static bool TryBuy(string id)
         {
             int price = Price(id);

@@ -3,7 +3,10 @@ using System.Collections.Generic;
 
 namespace Krakatuk.Core
 {
-    public enum RunEvent { None, Stomp, Hurt, Fell, Kernel, Finished }
+    public enum RunEvent { None, Stomp, Hurt, Fell, Kernel, Finished, BossWarn, BossSlam, BossHit, BossDown }
+
+    /// <summary>The giant nutcracker at the end of the run: rest, raise the jaw (warn), slam, hold, lift.</summary>
+    public enum BossPhase { Waiting, Idle, Warn, Slam, Hold, Rise, Defeated }
 
     /// <summary>Axis-aligned box: X/Y = bottom-left corner.</summary>
     public readonly struct Box
@@ -41,7 +44,18 @@ namespace Krakatuk.Core
         public const float HeroSize = 0.9f;
         public const float RunSpeed = 6.5f, Accel = 40f, JumpSpeed = 13f, Gravity = 34f, FallGravityScale = 1.6f;
         public const float CoyoteTime = 0.1f, JumpBuffer = 0.12f, HurtTime = 1.2f, StompBounce = 10f, RespawnStun = 0.6f;
-        public const int StompPoints = 100, KernelPoints = 25;
+        public const int StompPoints = 100, KernelPoints = 25, BossPoints = 500;
+
+        // Boss arena: a long floor under the giant's upper jaw. Its teeth hang over the floor; two are rotten.
+        // On each slam the nut must stand under the glowing rotten tooth: the nut is harder, the tooth breaks.
+        // Anywhere else the healthy teeth bite (−1 tooth). Two rotten teeth out → the giant falls, the gate opens.
+        public const float ArenaW = 16f;
+        public const int BossTeeth = 8, BossRotten = 2;
+        public const float IdleTime = 0.9f, WarnTime = 1.4f, SlamTime = 0.14f, HoldTime = 0.6f, RiseTime = 0.7f;
+        const float SafeHalf = 0.75f;
+        readonly int[] rotten = new int[BossRotten];
+        readonly bool[] toothGone = new bool[BossTeeth];
+        Box bossGate;
 
         readonly List<Box> solids = new();
         readonly List<Walker> walkers = new();
@@ -52,6 +66,8 @@ namespace Krakatuk.Core
         public NutRun(int level, Random rng)
         {
             Build(level, rng);
+            rotten[0] = 2 + rng.Next(4);                                  // 2..5
+            rotten[1] = rotten[0] <= 3 ? rotten[0] + 2 + rng.Next(2) : rotten[0] - 2 - rng.Next(2);
             X = 1.5f;
             Y = 0f;
             checkpointX = X;
@@ -75,6 +91,18 @@ namespace Krakatuk.Core
         public IReadOnlyList<Kernel> Kernels => kernels;
         public Box Hero => new(X - HeroSize / 2f, Y, HeroSize, HeroSize);
 
+        public float ArenaX { get; private set; }
+        public BossPhase Boss { get; private set; } = BossPhase.Waiting;
+        public float BossTime { get; private set; }     // seconds in the current phase
+        public int BossKnocked { get; private set; }
+        public bool InArena => X > ArenaX;
+        /// <summary>The rotten tooth to break on the next slam, −1 when the giant is beaten.</summary>
+        public int TargetTooth => BossKnocked < BossRotten ? rotten[BossKnocked] : -1;
+        public bool IsRotten(int i) => Array.IndexOf(rotten, i) >= 0;
+        public bool ToothGone(int i) => toothGone[i];
+        public float ToothX(int i) => ArenaX + (i + 0.5f) * ArenaW / BossTeeth;
+        public Box BossGate => bossGate;
+
         /// <summary>
         /// Hand-shaped sections in a teaching order, then shuffled: flat run, coin arc over a gap,
         /// a walker, a shelf, stairs, a double patrol. Level number adds sections and widens gaps.
@@ -93,8 +121,14 @@ namespace Krakatuk.Core
                 x += gap;
                 x = Section(kind, x, gap, rng);
             }
-            solids.Add(new Box(x + 1.8f, -4f, 16f, 4f));       // finish runway
-            GoalX = x + 7f;
+            // Boss arena, then the runway to the tree behind the gate.
+            // A calm stretch of floor leads in (no pit, no walkers): a breather before the giant.
+            solids.Add(new Box(x, -4f, 5f, 4f));
+            ArenaX = x + 5f;
+            solids.Add(new Box(ArenaX, -4f, ArenaW + 14f, 4f));
+            bossGate = new Box(ArenaX + ArenaW, 0f, 0.8f, 12f);
+            solids.Add(bossGate);
+            GoalX = ArenaX + ArenaW + 7f;
         }
 
         /// <returns>x at the end of the section.</returns>
@@ -180,10 +214,80 @@ namespace Krakatuk.Core
             return result;
         }
 
+        /// <summary>Playtest helper: put the nut at x on the floor.</summary>
+        public void Warp(float x)
+        {
+            X = x;
+            Y = 0.5f;
+            VX = VY = 0f;
+            checkpointX = x;
+        }
+
         static int Priority(RunEvent ev) => ev switch
         {
-            RunEvent.Finished => 5, RunEvent.Fell => 4, RunEvent.Hurt => 3, RunEvent.Stomp => 2, RunEvent.Kernel => 1, _ => 0,
+            RunEvent.Finished => 9, RunEvent.BossDown => 8, RunEvent.BossHit => 7, RunEvent.Fell => 6, RunEvent.Hurt => 5,
+            RunEvent.BossSlam => 4, RunEvent.BossWarn => 3, RunEvent.Stomp => 2, RunEvent.Kernel => 1, _ => 0,
         };
+
+        /// <summary>The giant's cycle. Returns its event for this step, if any.</summary>
+        RunEvent TickBoss(float dt)
+        {
+            if (Boss == BossPhase.Defeated) return RunEvent.None;
+            if (Boss == BossPhase.Waiting)
+            {
+                if (X < ArenaX + 2f) return RunEvent.None;
+                Boss = BossPhase.Idle;
+                BossTime = 0f;
+            }
+            BossTime += dt;
+            switch (Boss)
+            {
+                case BossPhase.Idle when BossTime >= IdleTime:
+                    Next(BossPhase.Warn);
+                    return RunEvent.BossWarn;
+                case BossPhase.Warn when BossTime >= WarnTime:
+                    Next(BossPhase.Slam);
+                    break;
+                case BossPhase.Slam when BossTime >= SlamTime:
+                    Next(BossPhase.Hold);
+                    return Bite();
+                case BossPhase.Hold when BossTime >= HoldTime:
+                    if (BossKnocked >= BossRotten)
+                    {
+                        Next(BossPhase.Defeated);
+                        solids.Remove(bossGate);
+                        return RunEvent.BossDown;
+                    }
+                    Next(BossPhase.Rise);
+                    break;
+                case BossPhase.Rise when BossTime >= RiseTime:
+                    Next(BossPhase.Idle);
+                    break;
+            }
+            return RunEvent.None;
+        }
+
+        void Next(BossPhase phase) { Boss = phase; BossTime = 0f; }
+
+        /// <summary>The jaw is down: break the rotten tooth over the nut, or bite.</summary>
+        RunEvent Bite()
+        {
+            if (X < ArenaX || X > ArenaX + ArenaW) return RunEvent.BossSlam;   // outside the jaw
+            int target = TargetTooth;
+            if (target >= 0 && Math.Abs(X - ToothX(target)) <= SafeHalf && Y < HeroSize * 1.5f)
+            {
+                toothGone[target] = true;
+                BossKnocked++;
+                VY = 6f;
+                return RunEvent.BossHit;
+            }
+            if (Invulnerable) return RunEvent.BossSlam;
+            Hits++;
+            hurt = HurtTime;
+            VY = 7f;
+            VX = target >= 0 && X > ToothX(target) ? 6f : -6f;
+            return RunEvent.Hurt;
+        }
 
         RunEvent Step(float dt, float move, bool jumpPressed, bool jumpHeld)
         {
@@ -249,6 +353,9 @@ namespace Krakatuk.Core
                 float dx = k.X - X, dy = k.Y - (Y + HeroSize / 2f);
                 if (dx * dx + dy * dy < 0.8f * 0.8f) { k.Taken = true; KernelsTaken++; if (ev == RunEvent.None) ev = RunEvent.Kernel; }
             }
+
+            var bossEv = TickBoss(dt);
+            if (Priority(bossEv) > Priority(ev)) ev = bossEv;
 
             if (Y < -6f)
             {

@@ -65,7 +65,31 @@ namespace Krakatuk
             items["fireplace"] = Fireplace();
             items["tree"] = Tree();
             items["star"] = Star();
+            var vig = new GameObject("Vignette").AddComponent<SpriteRenderer>();
+            vig.transform.SetParent(root, false);
+            vig.sprite = Vignette();
+            vig.sortingOrder = -9;
+            vig.transform.localPosition = new Vector3(0f, 0.6f, 0f);
+            vig.transform.localScale = new Vector3(14f, 13f, 1f);   // the sprite is 2 × 1.125 units → 28 × 14.6, the whole shop view
+            // Levels darken the room like the title overlay does, so the nutcracker and the nut stand out.
+            dim = Shapes.Rect("LevelDim", root, new Color(0.06f, 0.02f, 0.04f, 0.5f), new Vector2(60f, 40f), Vector2.zero, -8);
+            dim.enabled = false;
             Refresh();
+        }
+
+        SpriteRenderer dim;
+
+        /// <summary>Darken the whole room behind a level.</summary>
+        public bool Dimmed { set => dim.enabled = value; }
+
+        // The title and levels frame the room at y 0..5; the room screen zooms out, so the garland can hang near its top.
+        const float GarlandY = 4.6f, GarlandRoomY = 6.7f;
+        Transform garland;
+
+        /// <summary>Room screen layout (zoomed out): garland up near the ceiling.</summary>
+        public bool RoomLayout
+        {
+            set { if (garland != null) garland.localPosition = new Vector2(0f, value ? GarlandRoomY : GarlandY); }
         }
 
         public void Refresh()
@@ -119,10 +143,62 @@ namespace Krakatuk
             return sr;
         }
 
+        // ---- Light and shadow: the lamps and garland light the room from above-left, the fire from the right.
+        static readonly Color ShadowInk = new(0.05f, 0.01f, 0.02f);
+
+        /// <summary>The same silhouette, dark and offset, just behind the sprite: wall items cast it on the wallpaper.</summary>
+        static void DropShadow(SpriteRenderer src, Vector2 offset, float alpha = 0.32f)
+        {
+            if (src == null) return;
+            var sh = new GameObject(src.name + "Shadow").AddComponent<SpriteRenderer>();
+            sh.transform.SetParent(src.transform.parent, false);
+            sh.sprite = src.sprite;
+            sh.flipX = src.flipX;
+            sh.color = new Color(ShadowInk.r, ShadowInk.g, ShadowInk.b, alpha);
+            sh.sortingOrder = src.sortingOrder;
+            var p = src.transform.localPosition;
+            sh.transform.localPosition = new Vector3(p.x + offset.x, p.y + offset.y, p.z + 0.05f);   // farther = drawn first
+            sh.transform.localRotation = src.transform.localRotation;
+            sh.transform.localScale = src.transform.localScale;
+        }
+
+        /// <summary>Soft dark ellipse where an item stands on the floor.</summary>
+        static void Contact(Transform g, Vector2 pos, Vector2 size, int order, float alpha = 0.42f)
+        {
+            var d = Shapes.Disc("Contact", g, new Color(ShadowInk.r, ShadowInk.g, ShadowInk.b, alpha), 1f, pos, order);
+            d.transform.localScale = new Vector3(size.x, size.y, 1f);
+            d.transform.localPosition = new Vector3(pos.x, pos.y, 0.05f);
+            var core = Shapes.Disc("ContactCore", g, new Color(ShadowInk.r, ShadowInk.g, ShadowInk.b, alpha * 0.8f), 1f, pos, order);
+            core.transform.localScale = new Vector3(size.x * 0.6f, size.y * 0.55f, 1f);
+            core.transform.localPosition = new Vector3(pos.x, pos.y, 0.04f);
+        }
+
+        static Sprite vignette;
+
+        /// <summary>Dark corners over the whole room (radial alpha), so the lit middle reads as a cosy pool of light.</summary>
+        static Sprite Vignette()
+        {
+            if (vignette != null) return vignette;
+            const int w = 128, h = 72;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var px = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float dx = (x + 0.5f) / w * 2f - 1f, dy = (y + 0.5f) / h * 2f - 1f;
+                float r = Mathf.Sqrt(dx * dx * 0.8f + dy * dy);
+                float a = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1.35f, r)) * 0.6f;
+                px[y * w + x] = new Color32(8, 2, 4, (byte)(a * 255));
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            return vignette = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), w / 2f);
+        }
+
         /// <summary>World y of the screen bottom at the default zoom; the painted floor ends here.</summary>
         public const float FloorBottom = -5f;
         // Items are pulled toward the centre and enlarged so the room reads as one cosy corner.
-        const float Spread = 0.8f, Grow = 1.12f;
+        const float Spread = 0.68f, Grow = 1.2f;
 
         Transform Group(string name, Vector2 pos, float scale = 1f)
         {
@@ -135,12 +211,14 @@ namespace Krakatuk
 
         GameObject Garland()
         {
-            var g = Group("Garland", new Vector2(0f, 4.6f));
+            var g = Group("Garland", new Vector2(0f, GarlandY));
+            garland = g;
             var art = Pic(g, "room_garland", 2.0f, new Vector2(-6.4f, -0.5f), -12);
+            DropShadow(art, new Vector2(-0.08f, -0.28f), 0.22f);
             if (art != null)
             {
-                Pic(g, "room_garland", 2.0f, new Vector2(0f, -0.5f), -12);
-                Pic(g, "room_garland", 2.0f, new Vector2(6.4f, -0.5f), -12);
+                DropShadow(Pic(g, "room_garland", 2.0f, new Vector2(0f, -0.5f), -12), new Vector2(-0.08f, -0.28f), 0.22f);
+                DropShadow(Pic(g, "room_garland", 2.0f, new Vector2(6.4f, -0.5f), -12), new Vector2(-0.08f, -0.28f), 0.22f);
                 foreach (var sr in g.GetComponentsInChildren<SpriteRenderer>()) garlandArt.Add(sr);
                 return g.gameObject;
             }
@@ -170,8 +248,9 @@ namespace Krakatuk
         GameObject Window()
         {
             var g = Group("Window", new Vector2(-7.5f, 1.5f));
-            if (Pic(g, "room_window", 4.5f, Vector2.zero, -16) != null)
+            if (Pic(g, "room_window", 4.5f, Vector2.zero, -16) is { } win)
             {
+                DropShadow(win, new Vector2(0.22f, -0.2f));
                 return g.gameObject;
             }
             Shapes.Rect("Frame", g, Trim, new Vector2(2.6f, 3f), Vector2.zero, -16);
@@ -192,7 +271,11 @@ namespace Krakatuk
         GameObject Gifts()
         {
             var g = Group("Gifts", new Vector2(2.5f, -3.95f));
-            if (Pic(g, "room_gifts", 2.5f, new Vector2(0f, 0.65f), -11) != null) return g.gameObject;
+            if (Pic(g, "room_gifts", 2.5f, new Vector2(0f, 0.65f), -11) != null)
+            {
+                Contact(g, new Vector2(0.15f, -0.55f), new Vector2(2.3f, 0.4f), -11);
+                return g.gameObject;
+            }
             Box(g, new Vector2(-0.6f, 0f), new Vector2(0.9f, 0.8f), new Color(0.2f, 0.5f, 0.85f));
             Box(g, new Vector2(0.35f, -0.1f), new Vector2(0.7f, 0.6f), new Color(0.85f, 0.2f, 0.25f));
             Box(g, new Vector2(-0.15f, 0.65f), new Vector2(0.55f, 0.5f), new Color(0.3f, 0.7f, 0.35f));
@@ -219,8 +302,9 @@ namespace Krakatuk
         GameObject Clock()
         {
             var g = Group("Clock", new Vector2(6.8f, 2.75f), 1.15f);
-            if (Pic(g, "room_clock", 4.2f, new Vector2(0f, -1.1f), -16) != null)
+            if (Pic(g, "room_clock", 4.2f, new Vector2(0f, -1.1f), -16) is { } clockArt)
             {
+                DropShadow(clockArt, new Vector2(-0.22f, -0.12f));
                 var pivot = new GameObject("Pendulum").transform;
                 pivot.SetParent(g, false);
                 pivot.localPosition = new Vector3(0f, -1.15f, 0f);
@@ -330,8 +414,10 @@ namespace Krakatuk
         GameObject Fireplace()
         {
             var g = Group("Fireplace", new Vector2(6.9f, -2.7f), 1.22f);
-            if (Pic(g, "room_fireplace", 2.9f, new Vector2(0f, 0.1f), -16) != null)
+            if (Pic(g, "room_fireplace", 2.9f, new Vector2(0f, 0.1f), -16) is { } hearth)
             {
+                DropShadow(hearth, new Vector2(-0.25f, -0.08f));
+                Contact(g, new Vector2(-0.1f, -1.3f), new Vector2(3.6f, 0.4f), -16);
                 MakeFire(g);
                 return g.gameObject;
             }
@@ -349,7 +435,11 @@ namespace Krakatuk
         GameObject Tree()
         {
             var g = Group("Tree", new Vector2(0f, -1.7f));
-            if (Pic(g, "room_tree", 5.6f, new Vector2(0f, -0.1f), -15) != null) return g.gameObject;
+            if (Pic(g, "room_tree", 5.6f, new Vector2(0f, -0.1f), -15) != null)
+            {
+                Contact(g, new Vector2(0.1f, -2.8f), new Vector2(2.4f, 0.45f), -15);
+                return g.gameObject;
+            }
             Shapes.Rect("Trunk", g, new Color(0.35f, 0.2f, 0.1f), new Vector2(0.4f, 0.6f), new Vector2(0f, -1.9f), -16);
             var green = new Color(0.12f, 0.4f, 0.2f);
             Shapes.Tri("Low", g, green, new Vector2(2.8f, 1.8f), new Vector2(0f, -0.9f), -15);

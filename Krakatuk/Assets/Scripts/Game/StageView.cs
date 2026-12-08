@@ -69,6 +69,8 @@ namespace Krakatuk
 
         public void Wince(int lane) => views[lane].Wince();
 
+        public void ApplySkin() { foreach (var v in views) v.ApplySkin(); }
+
         public void SetTutorial(bool on)
         {
             foreach (var v in views) v.Tutorial = on;
@@ -115,15 +117,44 @@ namespace Krakatuk
         const float SlamSeconds = 0.14f, PopSeconds = 0.28f, PopDelay = 0.22f, GhostSeconds = 0.45f;
 
         static readonly Color GaugeBg = new(0.23f, 0.14f, 0.09f);
+        static readonly Color GaugeWood = new(0.42f, 0.24f, 0.13f);
+        static readonly Color GaugeWoodDark = new(0.22f, 0.11f, 0.06f);
+        static readonly Color ZoneEdge = new(0.9f, 1f, 0.85f);
+        const float TimerWidth = 1.8f;
+        static Sprite pressureRamp;
+
+        /// <summary>Gauge well: cool and dark at the bottom, hot red near the top (too much pressure).</summary>
+        static Sprite PressureRamp
+        {
+            get
+            {
+                if (pressureRamp != null) return pressureRamp;
+                const int h = 64;
+                var tex = new Texture2D(1, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+                var cold = new Color(0.16f, 0.12f, 0.14f);
+                var warm = new Color(0.36f, 0.2f, 0.1f);
+                var hot = new Color(0.55f, 0.12f, 0.1f);
+                for (int y = 0; y < h; y++)
+                {
+                    float t = y / (h - 1f);
+                    tex.SetPixel(0, y, t < 0.6f ? Color.Lerp(cold, warm, t / 0.6f) : Color.Lerp(warm, hot, (t - 0.6f) / 0.4f));
+                }
+                tex.Apply();
+                return pressureRamp = Sprite.Create(tex, new Rect(0, 0, 1, h), new Vector2(0.5f, 0.5f), h);
+            }
+        }
         static readonly Color GaugeRim = new(0.91f, 0.7f, 0.23f);
         static readonly Color Zone = new(0.3f, 0.75f, 0.35f);
         static readonly Color ZoneHot = new(0.55f, 1f, 0.55f);
         static readonly Color Needle = new(0.98f, 0.92f, 0.75f);
-        static readonly Color Mouth = new(0.18f, 0.05f, 0.05f);
+        static readonly Color Mouth = new(0.3f, 0.07f, 0.07f);
+        static readonly Color MouthRim = new(0.17f, 0.08f, 0.04f);   // the sprites' outline colour
+        const float MouthRimWidth = 0.08f;
         static readonly Vector2 NutLocal = new(FigureX, CutY - OpenDrop / 2f);
 
         readonly Transform root;
-        readonly SpriteRenderer head, jaw, mouth, nut, ghost, zone, needle, timer, flash, zoneGlow;
+        readonly SpriteRenderer head, jaw, mouth, mouthFrame, nut, ghost, zone, timer, flash, zoneGlow, fill, zoneTop, zoneBottom;
+        readonly Transform needle;
         float flashStart = -10f, winceStart = -10f;
 
         /// <summary>Level 1 tutorial: the green zone glows as the needle approaches it.</summary>
@@ -140,8 +171,10 @@ namespace Krakatuk
             var glow = Shapes.Disc("Glow", root, new Color(1f, 0.75f, 0.35f, 0.07f), 9f, new Vector2(FigureX, CutY + 1.5f), -5);
             glow.transform.localScale = new Vector3(9f, 9f, 1f);
 
-            head = MakeSprite("Head", Art.Get("nutcracker_head"), new Vector2(FigureX, CutY), 2);
-            jaw = MakeSprite("Jaw", Art.Get("nutcracker_jaw"), new Vector2(FigureX, CutY - OpenDrop), 1);
+            head = MakeSprite("Head", Skins.Head(Skins.Current), new Vector2(FigureX, CutY), 2);
+            jaw = MakeSprite("Jaw", Skins.Jaw(Skins.Current), new Vector2(FigureX, CutY - OpenDrop), 1);
+            ApplySkin();
+            mouthFrame = Shapes.Rect("MouthFrame", root, MouthRim, new Vector2(MouthWidth + 2f * MouthRimWidth, OpenDrop), NutLocal, -2);
             mouth = Shapes.Rect("Mouth", root, Mouth, new Vector2(MouthWidth, OpenDrop), NutLocal, -1);
             if (head.sprite == null)   // no art yet: greybox blocks
             {
@@ -157,15 +190,68 @@ namespace Krakatuk
             flash = MakeSprite("StarFlash", Art.Get("ui_star") ?? Shapes.Circle, NutLocal, 6);
             flash.enabled = false;
 
-            Shapes.Rect("GaugeRim", root, GaugeRim, new Vector2(GaugeWidth + 0.16f, GaugeHeight + 0.16f),
-                        new Vector2(GaugeX, GaugeBottom + GaugeHeight / 2f), 0);
-            Shapes.Rect("GaugeBg", root, GaugeBg, new Vector2(GaugeWidth, GaugeHeight),
-                        new Vector2(GaugeX, GaugeBottom + GaugeHeight / 2f), 1);
+            // Gauge: an antique brass thermometer on a carved wooden plank.
+            var mid = new Vector2(GaugeX, GaugeBottom + GaugeHeight / 2f);
+            Shapes.Rect("GaugeShadow", root, new Color(0f, 0f, 0f, 0.35f), new Vector2(GaugeWidth + 0.8f, GaugeHeight + 1.1f), mid + new Vector2(0.14f, -0.16f), -4);
+            Shapes.Rect("GaugePlank", root, GaugeWood, new Vector2(GaugeWidth + 0.8f, GaugeHeight + 1.1f), mid, -3);
+            Shapes.Rect("GaugePlankEdge", root, GaugeWoodDark, new Vector2(GaugeWidth + 0.62f, GaugeHeight + 0.92f), mid, -3).sortingOrder = -2;
+            Shapes.Rect("GaugePlankInner", root, GaugeWood, new Vector2(GaugeWidth + 0.5f, GaugeHeight + 0.8f), mid, -1);
+            foreach (float y in new[] { GaugeBottom - 0.3f, GaugeBottom + GaugeHeight + 0.3f })
+                foreach (float dx in new[] { -0.5f, 0.5f })
+                    Shapes.Disc("Nail", root, GaugeRim, 0.12f, new Vector2(GaugeX + dx * (GaugeWidth + 0.5f) * 0.8f, y), 0);
+            Shapes.Rect("GaugeRim", root, GaugeRim, new Vector2(GaugeWidth + 0.2f, GaugeHeight + 0.2f), mid, 0);
+            Shapes.Disc("CapTop", root, GaugeRim, GaugeWidth + 0.34f, new Vector2(GaugeX, GaugeBottom + GaugeHeight), 0);
+            Shapes.Disc("CapBottom", root, GaugeRim, GaugeWidth + 0.5f, new Vector2(GaugeX, GaugeBottom), 0);
+            Shapes.Disc("Bulb", root, new Color(0.75f, 0.2f, 0.16f), GaugeWidth + 0.22f, new Vector2(GaugeX, GaugeBottom), 1);
+            Shapes.Disc("BulbShine", root, new Color(1f, 1f, 1f, 0.35f), 0.16f, new Vector2(GaugeX - 0.12f, GaugeBottom + 0.12f), 4);
+            Shapes.Disc("Jewel", root, new Color(0.8f, 0.12f, 0.15f), 0.2f, new Vector2(GaugeX, GaugeBottom + GaugeHeight + 0.08f), 4);
+            var bg = Shapes.Rect("GaugeBg", root, Color.white, new Vector2(GaugeWidth, GaugeHeight), mid, 1);
+            bg.sprite = PressureRamp;
+            bg.transform.localScale = new Vector3(GaugeWidth / PressureRamp.bounds.size.x, GaugeHeight / PressureRamp.bounds.size.y, 1f);
+            fill = Shapes.Rect("Fill", root, new Color(1f, 0.78f, 0.35f, 0.35f), new Vector2(GaugeWidth, 0f), new Vector2(GaugeX, GaugeBottom), 2);
             zoneGlow = Shapes.Rect("ZoneGlow", root, new Color(0.6f, 1f, 0.6f, 0f), new Vector2(GaugeWidth + 1f, 1f), new Vector2(GaugeX, 0f), -1);
-            zone = Shapes.Rect("Zone", root, Zone, new Vector2(GaugeWidth, 1f), new Vector2(GaugeX, 0f), 2);
-            needle = Shapes.Rect("Needle", root, Needle, new Vector2(GaugeWidth + 0.5f, 0.1f),
-                                 new Vector2(GaugeX, GaugeBottom), 3);
-            timer = Shapes.Rect("Timer", root, Needle, new Vector2(1.6f, 0.14f), new Vector2(GaugeX, GaugeBottom - 0.45f), 2);
+            zone = Shapes.Rect("Zone", root, Zone, new Vector2(GaugeWidth, 1f), new Vector2(GaugeX, 0f), 3);
+            zoneTop = Shapes.Rect("ZoneTop", root, ZoneEdge, new Vector2(GaugeWidth + 0.24f, 0.06f), new Vector2(GaugeX, 0f), 4);
+            zoneBottom = Shapes.Rect("ZoneBottom", root, ZoneEdge, new Vector2(GaugeWidth + 0.24f, 0.06f), new Vector2(GaugeX, 0f), 4);
+            for (int i = 1; i < 10; i++)
+            {
+                bool major = i % 5 == 0;
+                float len = major ? 0.3f : 0.16f;
+                Shapes.Rect("Tick" + i, root, new Color(0.2f, 0.1f, 0.05f, 0.8f), new Vector2(len, major ? 0.05f : 0.03f),
+                            new Vector2(GaugeX + GaugeWidth / 2f - len / 2f, GaugeBottom + GaugeHeight * i / 10f), 4);
+            }
+            Shapes.Rect("Glass", root, new Color(1f, 1f, 1f, 0.16f), new Vector2(0.09f, GaugeHeight - 0.3f),
+                        mid + new Vector2(-GaugeWidth / 2f + 0.12f, 0f), 4);
+
+            needle = new GameObject("Needle").transform;
+            needle.SetParent(root, false);
+            needle.localPosition = new Vector2(GaugeX, GaugeBottom);
+            if (Art.Get("ui_gauge_needle") is { } needleArt)
+            {
+                // Painted gold pointer: tip at the gauge's right wall, jewel outside.
+                float len = GaugeWidth + 1.1f, k = len / needleArt.bounds.size.x;
+                var sr = new GameObject("NeedleArt").AddComponent<SpriteRenderer>();
+                sr.transform.SetParent(needle, false);
+                sr.sprite = needleArt;
+                sr.sortingOrder = 6;
+                sr.transform.localScale = new Vector3(k, k, 1f);
+                sr.transform.localPosition = new Vector2(-GaugeWidth / 2f - 0.1f + len / 2f, 0f);
+            }
+            else
+            {
+            Shapes.Rect("NeedleShadow", needle, new Color(0f, 0f, 0f, 0.35f), new Vector2(GaugeWidth + 0.5f, 0.14f), new Vector2(0.25f, -0.06f), 5);
+            Shapes.Rect("NeedleBar", needle, Needle, new Vector2(GaugeWidth + 0.5f, 0.12f), new Vector2(0.2f, 0f), 6);
+            var tip = Shapes.Tri("NeedleTip", needle, Needle, new Vector2(0.34f, 0.3f), new Vector2(-GaugeWidth / 2f - 0.15f, 0f), 6);
+            tip.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);   // points left, into the gauge
+            Shapes.Disc("NeedleRim", needle, GaugeRim, 0.34f, new Vector2(GaugeWidth / 2f + 0.48f, 0f), 6);
+            Shapes.Disc("NeedleJewel", needle, new Color(0.8f, 0.12f, 0.15f), 0.22f, new Vector2(GaugeWidth / 2f + 0.48f, 0f), 7);
+            }
+
+            var tpos = new Vector2(GaugeX, GaugeBottom - 1.0f);
+            Shapes.Rect("TimerWood", root, GaugeWoodDark, new Vector2(TimerWidth + 0.34f, 0.42f), tpos, -1);
+            Shapes.Rect("TimerRim", root, GaugeRim, new Vector2(TimerWidth + 0.14f, 0.28f), tpos, 0);
+            Shapes.Rect("TimerSlot", root, GaugeBg, new Vector2(TimerWidth, 0.18f), tpos, 1);
+            timer = Shapes.Rect("Timer", root, Needle, new Vector2(TimerWidth, 0.18f), tpos, 2);
             for (int i = 0; i < pips.Length; i++)
                 pips[i] = Shapes.Disc("Pip" + i, root, GaugeRim, 0.28f,
                                       new Vector2(GaugeX - 0.54f + i * 0.36f, GaugeBottom + GaugeHeight + 0.45f), 2);
@@ -181,6 +267,16 @@ namespace Krakatuk
         }
 
         public void SetVisible(bool visible) => root.gameObject.SetActive(visible);
+
+        /// <summary>Current skin: its own sprites if any, otherwise a tint over the base art.</summary>
+        public void ApplySkin()
+        {
+            string id = Skins.Current;
+            if (Skins.Head(id) is not { } h || Skins.Jaw(id) is not { } j) return;
+            head.sprite = h;
+            jaw.sprite = j;
+            head.color = jaw.color = Skins.Tint(id);
+        }
 
         public void Slam() => slamUntil = Time.time + SlamSeconds;
 
@@ -217,6 +313,8 @@ namespace Krakatuk
                 float zMin = meter.ZoneMin, zMax = meter.ZoneMax;
                 zone.transform.localPosition = new Vector2(GaugeX, GaugeBottom + GaugeHeight * (zMin + zMax) / 2f);
                 zone.transform.localScale = new Vector3(GaugeWidth, GaugeHeight * (zMax - zMin), 1f);
+                zoneTop.transform.localPosition = new Vector2(GaugeX, GaugeBottom + GaugeHeight * zMax);
+                zoneBottom.transform.localPosition = new Vector2(GaugeX, GaugeBottom + GaugeHeight * zMin);
                 bool inZone = meter.IsHeld && value >= zMin && value <= zMax;
                 float pulse = inZone ? 0.5f + 0.5f * Mathf.Sin(Time.time * 25f) : 0f;
                 zone.color = Color.Lerp(Zone, ZoneHot, inZone ? 0.6f + 0.4f * pulse : 0f);
@@ -229,6 +327,9 @@ namespace Krakatuk
                 zoneGlow.color = new Color(0.6f, 1f, 0.6f, near * (0.35f + 0.2f * Mathf.Sin(Time.time * 14f)));
             }
             zoneGlow.enabled = zone.enabled && Tutorial;
+            zoneTop.enabled = zoneBottom.enabled = zone.enabled;
+            fill.transform.localScale = new Vector3(GaugeWidth, GaugeHeight * value, 1f);
+            fill.transform.localPosition = new Vector2(GaugeX, GaugeBottom + GaugeHeight * value / 2f);
             needle.transform.localPosition = new Vector2(GaugeX, GaugeBottom + GaugeHeight * value);
 
             // Good bite: a gold star bursts from the nut. Bad bite: the head jolts.
@@ -250,6 +351,8 @@ namespace Krakatuk
             jaw.transform.localPosition = new Vector2(FigureX, CutY - drop);
             mouth.transform.localPosition = new Vector2(FigureX, CutY - drop / 2f);
             mouth.transform.localScale = new Vector3(MouthWidth, drop, 1f);
+            mouthFrame.transform.localPosition = mouth.transform.localPosition;
+            mouthFrame.transform.localScale = new Vector3(MouthWidth + 2f * MouthRimWidth, drop, 1f);
 
             // Nut: squashed by the gauge, pops in after the previous one
             nut.enabled = spec != null;
@@ -290,7 +393,8 @@ namespace Krakatuk
             if (timed)
             {
                 float t = Mathf.Clamp01(lane.TimeLeft / spec.TimeLimit);
-                timer.transform.localScale = new Vector3(1.6f * t, 0.14f, 1f);
+                timer.transform.localScale = new Vector3(TimerWidth * t, 0.18f, 1f);
+                timer.transform.localPosition = new Vector2(GaugeX - TimerWidth * (1f - t) / 2f, GaugeBottom - 1.0f);
                 timer.color = Color.Lerp(new Color(0.9f, 0.3f, 0.2f), Needle, t);
             }
             int need = spec != null && spec.HitsRequired > 1 ? spec.HitsRequired : 0;

@@ -428,3 +428,23 @@ Output: 400x1024, transparent background.
 | `intro_4.mp4` | Полночь у ёлки | часы бьют полночь, Мышиный король несёт Кракатук |
 
 Формат для WebGL: **MP4 H.264, 1280×720, 24–30 fps, до ~5 МБ каждый**, без звука или со звуком AAC. Класть в `Krakatuk/Assets/StreamingAssets/Video/` (в WebGL видео играет по URL, не из Resources).
+
+---
+
+## M. Итерация 6: карта, пол, скины
+
+| Файл | Что | Размер |
+|---|---|---|
+| `map_bg` | фон карты сказки: старая карта-пергамент комнаты/дома сверху, ёлка, камин, окна, извилистая тропинка; **без надписей, без маркеров** (маркеры и пунктир рисует код поверх: точки примерно в (−690,−230), (−230,120), (230,−200), (690,150) от центра 1920×1080) | 1920×1080, без прозрачности |
+| `run_floor` | тайл пола для уровня 3: верх полки/паркета, бесшовный по горизонтали, тёплое дерево, тонкая светлая кромка сверху | 1024×256 |
+| `nutcracker_head_ice` / `nutcracker_jaw_ice` | скин «Ледяной»: та же голова, голубой кивер с инеем, белая борода с сосульками | как `nutcracker_head_B` |
+| `nutcracker_head_gingerbread` / `_jaw_` | скин «Пряничный»: голова из пряника с белой глазурью | |
+| `nutcracker_head_gold` / `_jaw_` | скин «Золотой»: позолоченный, с рубином на кивере | |
+
+Скины сейчас — цветовой оттенок поверх обычной головы. Если положить пары `nutcracker_head_{id}` + `nutcracker_jaw_{id}` (те же размеры и линия рта, что у базовых), код возьмёт их вместо оттенка. Делать inpaint'ом по базовой голове, чтобы совпала геометрия.
+
+```
+Old parchment map seen from above, a cozy Christmas house: rooms, a Christmas tree, a fireplace, windows with snow, a winding dotted path area left empty for markers. Hand-drawn, warm sepia and red accents, thick dark-brown outlines, no text, no labels.
+[STYLE]
+Output: 1920x1080.
+```

@@ -32,10 +32,11 @@ namespace Krakatuk
         const float ColX = 300f;
 
         readonly GameObject root, settingsPanel;
-        readonly Text title, subtitle, playLabel, roomLabel, settingsLabel, footer;
+        readonly Text title, subtitle, playLabel, roomLabel, skinsLabel, settingsLabel, footer;
         readonly Text settingsHeader, langLabel, soundLabel, shakeLabel, settingsBack;
         readonly IReadOnlyList<LevelSpec> levels;
         readonly LevelMap map;
+        readonly SkinsScreen skins;
         readonly AudioService audio;
         readonly TitleAnim anim;
         readonly PauseAnim settingsAnim;
@@ -73,15 +74,21 @@ namespace Krakatuk
                 OpenLevels();
             });
             playLabel.resizeTextMaxSize = 64;
-            var room = Ui.Button("Room", content, new Vector2(ColX, -80f), new Vector2(620f, 96f), out roomLabel, onRoom, primary: false);
+            var room = Ui.Button("Room", content, new Vector2(ColX, -76f), new Vector2(620f, 92f), out roomLabel, onRoom, primary: false);
             roomLabel.color = Ui.Gold;
-            var settings = Ui.Button("Settings", content, new Vector2(ColX, -192f), new Vector2(620f, 96f), out settingsLabel, () =>
+            var skinsButton = Ui.Button("Skins", content, new Vector2(ColX, -180f), new Vector2(620f, 92f), out skinsLabel, () =>
+            {
+                audio.Play(Sfx.Click);
+                skins.Open();
+            }, primary: false);
+            var settings = Ui.Button("Settings", content, new Vector2(ColX, -284f), new Vector2(620f, 92f), out settingsLabel, () =>
             {
                 audio.Play(Sfx.Click);
                 OpenSettings();
             }, primary: false);
             buttons.Add((RectTransform)play.transform);
             buttons.Add((RectTransform)room.transform);
+            buttons.Add((RectTransform)skinsButton.transform);
             buttons.Add((RectTransform)settings.transform);
 
             footer = Ui.Label("Footer", rt, 26, new Color(1f, 1f, 1f, 0.55f), TextAnchor.LowerRight,
@@ -89,6 +96,7 @@ namespace Krakatuk
 
             // ---- Level select: the story map.
             map = new LevelMap(rt, levels, audio, onLevel);
+            skins = new SkinsScreen(rt, audio);
 
             // ---- Settings card.
             var sp = Ui.Panel("Settings", rt, new Color(0.03f, 0.01f, 0.02f, 0.75f));
@@ -128,12 +136,13 @@ namespace Krakatuk
         bool introPlayed;
 
         /// <summary>An overlay (level select / settings) is open: Esc should close it, not leave the menu.</summary>
-        public bool OverlayOpen => map.Visible || settingsPanel.activeSelf;
+        public bool OverlayOpen => map.Visible || skins.Visible || settingsPanel.activeSelf;
 
         public void Show(bool visible)
         {
             root.SetActive(visible);
             map.Hide();
+            skins.Hide();
             settingsPanel.SetActive(false);
             if (!visible) return;
             Refresh();
@@ -157,6 +166,7 @@ namespace Krakatuk
         public void CloseOverlays()
         {
             if (map.Visible) { map.Close(); return; }
+            if (skins.Visible) { skins.Close(); return; }
             audio.Play(Sfx.Click);
             settingsPanel.SetActive(false);
         }
@@ -168,6 +178,7 @@ namespace Krakatuk
             playLabel.text = Loc.T("play");
             roomLabel.text = Loc.T("room_button", Wallet.Coins);
             settingsLabel.text = Loc.T("settings");
+            skinsLabel.text = Loc.T("skins");
             footer.text = Loc.T("title_footer");
 
             settingsHeader.text = Loc.T("settings");
@@ -181,10 +192,10 @@ namespace Krakatuk
     /// <summary>The title screen's motion: nut drop, jaw snap, letter pop, button bounce, idle chomps.</summary>
     public sealed class TitleAnim : MonoBehaviour
     {
-        const float FigureScale = 0.6f, OpenGap = 90f, CutY = 40f, MouthWidth = 200f;
+        const float FigureScale = 0.6f, OpenGap = 90f, CutY = 40f, MouthWidth = 0.56f, MouthFrame = 7f;   // share of the jaw's width
         const float NutFall = 0.65f, LetterStep = 0.07f, ButtonStep = 0.07f;
 
-        RectTransform content, figure, head, jaw, mouth, nut, ghost;
+        RectTransform content, figure, head, jaw, mouth, mouthFrame, nut, ghost;
         Text title, subtitle;
         readonly List<RectTransform> buttons = new();
         readonly List<Vector2> buttonHome = new();
@@ -211,10 +222,16 @@ namespace Krakatuk
             {
                 var glow = Ui.Icon("Glow", figure, Shapes.Circle, new Vector2(0f, 60f), 900f);
                 glow.color = new Color(1f, 0.75f, 0.35f, 0.1f);
+                mouthFrame = Ui.Icon("MouthFrame", figure, Shapes.Square, Vector2.zero, 10f).rectTransform;
+                mouthFrame.GetComponent<Image>().color = new Color(0.17f, 0.08f, 0.04f);   // the sprites' outline colour
+                mouthFrame.GetComponent<Image>().preserveAspect = false;
                 mouth = Ui.Icon("Mouth", figure, Shapes.Square, Vector2.zero, 10f).rectTransform;
-                mouth.GetComponent<Image>().color = new Color(0.18f, 0.05f, 0.05f);
+                mouth.GetComponent<Image>().color = new Color(0.3f, 0.07f, 0.07f);
+                mouth.GetComponent<Image>().preserveAspect = false;   // a square sprite stretched into the gap
                 jaw = Part("Jaw", jawSprite);
                 head = Part("Head", headSprite);
+                ApplySkin();
+                Skins.Changed += ApplySkin;
                 head.anchoredPosition = new Vector2(0f, CutY);
             }
             nut = Ui.Icon("Nut", figure, Art.NutSprite("walnut"), Vector2.zero, 110f).rectTransform;
@@ -231,6 +248,17 @@ namespace Krakatuk
             var fl = Ui.Panel("Flash", transform, Color.clear);
             flash = fl.GetComponent<Image>();
             flash.raycastTarget = false;
+        }
+
+        void ApplySkin()
+        {
+            string id = Skins.Current;
+            if (head == null || Skins.Head(id) is not { } h || Skins.Jaw(id) is not { } j) return;
+            var hi = head.GetComponent<Image>();
+            var ji = jaw.GetComponent<Image>();
+            hi.sprite = h;
+            ji.sprite = j;
+            hi.color = ji.color = Skins.Tint(id);
         }
 
         RectTransform Part(string name, Sprite sprite)
@@ -351,7 +379,10 @@ namespace Krakatuk
             float gap = Gap(t);
             jaw.anchoredPosition = new Vector2(0f, CutY - gap);
             mouth.anchoredPosition = MouthPos(gap);
-            mouth.sizeDelta = new Vector2(MouthWidth, gap);
+            float w = jaw.sizeDelta.x * MouthWidth;
+            mouth.sizeDelta = new Vector2(w, gap);
+            mouthFrame.anchoredPosition = mouth.anchoredPosition;
+            mouthFrame.sizeDelta = new Vector2(w + 2f * MouthFrame, gap);   // side bars; head and jaw cover top and bottom
         }
 
         void UpdateNut(float t)
