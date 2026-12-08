@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Krakatuk
 {
-    /// <summary>Draws the shell game on the board: three cups with shadows and the golden nut. Orders 20–24.</summary>
+    /// <summary>Draws the shell game on the board: four cups with shadows and the golden nut. Orders 20–24.</summary>
     public sealed class ShellView
     {
         const float LiftHeight = 1.6f;
@@ -69,7 +69,7 @@ namespace Krakatuk
                 float x = g.CupX(i), y = g.CupY(i);
                 float lift = Ease(g.Lift(i));
                 cups[i].localPosition = new Vector3(x, y + lift * LiftHeight, 0f);
-                cups[i].localRotation = Quaternion.Euler(0f, 0f, lift * (i - 1) * -6f);
+                cups[i].localRotation = Quaternion.Euler(0f, 0f, lift * (i - (cups.Length - 1) / 2f) * -6f);
                 shadows[i].transform.localPosition = new Vector3(x, g.Y, 0f);
                 var sc = shadows[i].color;
                 sc.a = 0.35f * (1f - 0.5f * lift);

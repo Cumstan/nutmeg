@@ -188,19 +188,22 @@ public class GameSessionTests
     }
 
     [Test]
-    public void Levels_AreThreeEachEndingWithBoss()
+    public void Levels_NutcrackerLevelsEndWithBoss_ThirdIsPlatformer()
     {
         var levels = Balance.Levels();
-        Assert.AreEqual(3, levels.Count);
+        Assert.AreEqual(4, levels.Count);
+        Assert.IsTrue(levels[2].Platformer, "level 3 is the nut run");
         foreach (var l in levels)
         {
+            Assert.Greater(l.WinCoins, 0);
+            if (l.Platformer) continue;
             var last = l.Waves[l.Waves.Count - 1];
             Assert.IsTrue(last.Nuts[0].IsBoss, $"level {l.Number}");
             Assert.Greater(l.MiniGames, 0);
             Assert.Greater(l.WinCoins, 0);
             foreach (var w in l.Waves) Assert.AreEqual(l.Lanes == 2, w.Nuts2 != null, $"level {l.Number}");
         }
-        Assert.AreEqual(2, levels[2].Lanes, "final level has two nutcrackers");
+        Assert.AreEqual(2, levels[3].Lanes, "final level has two nutcrackers");
     }
 
     // ---- two nutcrackers ----

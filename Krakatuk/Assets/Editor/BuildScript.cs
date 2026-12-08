@@ -33,6 +33,7 @@ public static class BuildScript
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
         PlayerSettings.WebGL.decompressionFallback = true;
         PlayerSettings.WebGL.dataCaching = true;
+        PlayerSettings.WebGL.nameFilesAsHashes = true;   // new deploy = new file names, no stale cache on Pages
         PlayerSettings.WebGL.template = "PROJECT:Krakatuk";   // Assets/WebGLTemplates/Krakatuk: full-window, touch-safe
         PlayerSettings.defaultWebScreenWidth = 1280;
         PlayerSettings.defaultWebScreenHeight = 720;
@@ -64,15 +65,21 @@ public static class BuildScript
     }
 
     [MenuItem("Build/WebGL")]
-    public static void BuildWeb()
+    public static void BuildWeb() => Build(WebOut, BuildOptions.None);
+
+    /// <summary>Development build in Builds/WebDev: readable stack traces, F8–F11 debug keys.</summary>
+    [MenuItem("Build/WebGL (development)")]
+    public static void BuildWebDev() => Build(WebOut + "Dev", BuildOptions.Development);
+
+    static void Build(string outDir, BuildOptions options)
     {
         Setup();
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { MainScene },
-            locationPathName = WebOut,
+            locationPathName = outDir,
             target = BuildTarget.WebGL,
-            options = BuildOptions.None,
+            options = options,
         });
         var s = report.summary;
         if (s.result != BuildResult.Succeeded)

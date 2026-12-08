@@ -67,6 +67,13 @@ namespace Krakatuk
 
         public void NutDone(int lane, string id, bool cracked) => views[lane].NutDone(id, cracked);
 
+        public void Wince(int lane) => views[lane].Wince();
+
+        public void SetTutorial(bool on)
+        {
+            foreach (var v in views) v.Tutorial = on;
+        }
+
         public void NewNut()
         {
             for (int i = 0; i < laneCount; i++) views[i].NewNut();
@@ -116,7 +123,11 @@ namespace Krakatuk
         static readonly Vector2 NutLocal = new(FigureX, CutY - OpenDrop / 2f);
 
         readonly Transform root;
-        readonly SpriteRenderer jaw, mouth, nut, ghost, zone, needle, timer;
+        readonly SpriteRenderer head, jaw, mouth, nut, ghost, zone, needle, timer, flash, zoneGlow;
+        float flashStart = -10f, winceStart = -10f;
+
+        /// <summary>Level 1 tutorial: the green zone glows as the needle approaches it.</summary>
+        public bool Tutorial { get; set; }
         readonly SpriteRenderer[] pips = new SpriteRenderer[4];
         float slamUntil, popStart = -10f, ghostStart = -10f;
         Vector3 ghostBaseScale;
@@ -129,9 +140,9 @@ namespace Krakatuk
             var glow = Shapes.Disc("Glow", root, new Color(1f, 0.75f, 0.35f, 0.07f), 9f, new Vector2(FigureX, CutY + 1.5f), -5);
             glow.transform.localScale = new Vector3(9f, 9f, 1f);
 
-            var head = MakeSprite("Head", Art.Get("nutcracker_head"), new Vector2(FigureX, CutY), 2);
+            head = MakeSprite("Head", Art.Get("nutcracker_head"), new Vector2(FigureX, CutY), 2);
             jaw = MakeSprite("Jaw", Art.Get("nutcracker_jaw"), new Vector2(FigureX, CutY - OpenDrop), 1);
-            mouth = Shapes.Rect("Mouth", root, Mouth, new Vector2(MouthWidth, OpenDrop), NutLocal, 0);
+            mouth = Shapes.Rect("Mouth", root, Mouth, new Vector2(MouthWidth, OpenDrop), NutLocal, -1);
             if (head.sprite == null)   // no art yet: greybox blocks
             {
                 head.sprite = jaw.sprite = Shapes.Square;
@@ -140,14 +151,17 @@ namespace Krakatuk
                 jaw.transform.localScale = new Vector3(2.6f, 5f, 1f);
             }
 
-            nut = MakeSprite("Nut", Shapes.Circle, NutLocal, 4);
+            nut = MakeSprite("Nut", Shapes.Circle, NutLocal, 0);   // behind the teeth: they bite into it
             ghost = MakeSprite("CrackedGhost", Shapes.Circle, NutLocal, 5);
             ghost.enabled = false;
+            flash = MakeSprite("StarFlash", Art.Get("ui_star") ?? Shapes.Circle, NutLocal, 6);
+            flash.enabled = false;
 
             Shapes.Rect("GaugeRim", root, GaugeRim, new Vector2(GaugeWidth + 0.16f, GaugeHeight + 0.16f),
                         new Vector2(GaugeX, GaugeBottom + GaugeHeight / 2f), 0);
             Shapes.Rect("GaugeBg", root, GaugeBg, new Vector2(GaugeWidth, GaugeHeight),
                         new Vector2(GaugeX, GaugeBottom + GaugeHeight / 2f), 1);
+            zoneGlow = Shapes.Rect("ZoneGlow", root, new Color(0.6f, 1f, 0.6f, 0f), new Vector2(GaugeWidth + 1f, 1f), new Vector2(GaugeX, 0f), -1);
             zone = Shapes.Rect("Zone", root, Zone, new Vector2(GaugeWidth, 1f), new Vector2(GaugeX, 0f), 2);
             needle = Shapes.Rect("Needle", root, Needle, new Vector2(GaugeWidth + 0.5f, 0.1f),
                                  new Vector2(GaugeX, GaugeBottom), 3);
@@ -175,6 +189,7 @@ namespace Krakatuk
         {
             if (cracked)
             {
+                flashStart = Time.time;
                 var look = Art.Look(id);
                 ghost.sprite = Art.CrackedSprite(id);
                 ghost.color = look.Tint;
@@ -186,6 +201,8 @@ namespace Krakatuk
         }
 
         public void NewNut() => popStart = Time.time;
+
+        public void Wince() => winceStart = Time.time;
 
         public void Render(Lane lane)
         {
@@ -203,8 +220,30 @@ namespace Krakatuk
                 bool inZone = meter.IsHeld && value >= zMin && value <= zMax;
                 float pulse = inZone ? 0.5f + 0.5f * Mathf.Sin(Time.time * 25f) : 0f;
                 zone.color = Color.Lerp(Zone, ZoneHot, inZone ? 0.6f + 0.4f * pulse : 0f);
+
+                // Tutorial halo: grows as the needle closes in, strongest inside the zone.
+                float near = Tutorial && meter.IsHeld ? Mathf.Clamp01(1f - Mathf.Max(0f, zMin - value) / 0.15f) : 0f;
+                if (value > zMax) near = 0f;
+                zoneGlow.transform.localPosition = zone.transform.localPosition;
+                zoneGlow.transform.localScale = new Vector3(GaugeWidth + 1f, GaugeHeight * (zMax - zMin) + 0.5f, 1f);
+                zoneGlow.color = new Color(0.6f, 1f, 0.6f, near * (0.35f + 0.2f * Mathf.Sin(Time.time * 14f)));
             }
+            zoneGlow.enabled = zone.enabled && Tutorial;
             needle.transform.localPosition = new Vector2(GaugeX, GaugeBottom + GaugeHeight * value);
+
+            // Good bite: a gold star bursts from the nut. Bad bite: the head jolts.
+            float ft = (Time.time - flashStart) / 0.45f;
+            flash.enabled = ft >= 0f && ft < 1f;
+            if (flash.enabled)
+            {
+                float k = 1f - (1f - ft) * (1f - ft);
+                flash.transform.localScale = Vector3.one * Mathf.Lerp(0.4f, 2.4f, k) / Mathf.Max(0.01f, flash.sprite.bounds.size.y);
+                flash.transform.localRotation = Quaternion.Euler(0f, 0f, 120f * k);
+                flash.color = new Color(1f, 0.92f, 0.55f, 1f - ft);
+            }
+            float wt = Time.time - winceStart;
+            float wince = wt < 0.5f ? Mathf.Sin(wt * 45f) * (1f - wt / 0.5f) * 4f : 0f;
+            head.transform.localRotation = jaw.transform.localRotation = Quaternion.Euler(0f, 0f, wince);
 
             // Jaw + mouth
             float drop = Time.time < slamUntil ? 0f : Mathf.Lerp(OpenDrop, ClosedDrop, value);
@@ -219,11 +258,15 @@ namespace Krakatuk
                 var look = Art.Look(spec.Id);
                 nut.sprite = Art.NutSprite(spec.Id);
                 nut.color = look.Tint;
-                float squash = 1f - 0.18f * value;
                 float pop = EaseOutBack(Mathf.Clamp01((Time.time - popStart) / PopSeconds));
                 float size = NutSize * look.Scale * pop * (nut.sprite == Shapes.Circle ? 1.3f : 1f);
-                nut.transform.localScale = new Vector3(size * (2f - squash), size * squash, 1f);
-                nut.transform.localPosition = NutLocal + new Vector2(0f, (1f - squash) * -0.3f);
+                // The nut sits between the teeth: centred in the gap, flattened once the gap is
+                // smaller than the nut (a little overlap so the teeth bite into the shell).
+                float natural = Mathf.Max(0.01f, size * nut.sprite.bounds.size.y);
+                float squash = Mathf.Clamp(drop * 1.12f / natural, 0.42f, 1f);
+                float bulge = 1f + (1f - squash) * 0.75f;
+                nut.transform.localScale = new Vector3(size * bulge, size * squash, 1f);
+                nut.transform.localPosition = new Vector2(FigureX, CutY - drop / 2f);
             }
 
             // Cracked ghost: drifts up, grows, fades

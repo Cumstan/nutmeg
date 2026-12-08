@@ -163,8 +163,83 @@ def cup():
     img.save(OUT / "mini_cup.png")
 
 
+def tooth(lost):
+    """HUD life icon: a molar drawn at 4x and downsampled. Lost = dark socket with a crack."""
+    S = 4
+    W, H = 128, 160
+    img = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    def shape(inset, fill, outline=None, width=0):
+        i = inset * S
+        # crown
+        d.rounded_rectangle((14 * S + i, 8 * S + i, 114 * S - i, 96 * S - i), radius=34 * S, fill=fill,
+                            outline=outline, width=width)
+        # two roots
+        for x0, x1 in ((22, 58), (70, 106)):
+            d.rounded_rectangle((x0 * S + i, 70 * S + i, x1 * S - i, 150 * S - i), radius=18 * S, fill=fill,
+                                outline=outline, width=width)
+
+    if lost:
+        shape(0, OUTLINE + (200,))
+        shape(7, (95, 60, 45, 230))
+        d.line([(64 * S, 18 * S), (52 * S, 48 * S), (72 * S, 70 * S), (58 * S, 100 * S)], fill=OUTLINE + (255,), width=6 * S)
+    else:
+        shape(0, OUTLINE + (255,))
+        shape(7, (250, 244, 228, 255))
+        d.rounded_rectangle((70 * S, 18 * S, 100 * S, 60 * S), radius=14 * S, fill=(255, 255, 255, 255))   # shine
+    img = img.resize((W, H), Image.LANCZOS)
+    img.save(OUT / ("ui_tooth_lost.png" if lost else "ui_tooth.png"))
+
+
+def coin():
+    S = 4
+    N = 128
+    img = Image.new("RGBA", (N * S, N * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    d.ellipse((4 * S, 4 * S, 124 * S, 124 * S), fill=OUTLINE + (255,))
+    d.ellipse((10 * S, 10 * S, 118 * S, 118 * S), fill=(232, 179, 58, 255))
+    d.ellipse((22 * S, 22 * S, 106 * S, 106 * S), fill=(201, 140, 34, 255))
+    d.ellipse((26 * S, 26 * S, 102 * S, 102 * S), fill=(240, 196, 80, 255))
+    # a little walnut emboss
+    d.ellipse((44 * S, 38 * S, 84 * S, 90 * S), fill=(201, 140, 34, 255))
+    d.line([(64 * S, 40 * S), (64 * S, 88 * S)], fill=(160, 105, 25, 255), width=4 * S)
+    d.ellipse((30 * S, 20 * S, 54 * S, 40 * S), fill=(255, 236, 170, 255))   # shine
+    img.resize((N, N), Image.LANCZOS).save(OUT / "ui_coin.png")
+
+
+def star(empty):
+    S = 4
+    N = 256
+    img = Image.new("RGBA", (N * S, N * S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    cx = cy = N * S / 2
+
+    def pts(r_out, r_in):
+        out = []
+        for k in range(10):
+            r = r_out if k % 2 == 0 else r_in
+            a = -math.pi / 2 + k * math.pi / 5
+            out.append((cx + r * math.cos(a), cy + 12 * S + r * math.sin(a)))
+        return out
+
+    d.polygon(pts(124 * S, 56 * S), fill=OUTLINE + (255,))
+    if empty:
+        d.polygon(pts(104 * S, 44 * S), fill=(95, 60, 45, 255))
+    else:
+        d.polygon(pts(104 * S, 44 * S), fill=(232, 179, 58, 255))
+        d.polygon(pts(70 * S, 30 * S), fill=(246, 206, 96, 255))
+        d.ellipse((92 * S, 52 * S, 124 * S, 76 * S), fill=(255, 240, 190, 255))
+    img.resize((N, N), Image.LANCZOS).save(OUT / ("ui_star_empty.png" if empty else "ui_star.png"))
+
+
 if __name__ == "__main__":
     board()
     hole()
     cup()
+    tooth(False)
+    tooth(True)
+    coin()
+    star(False)
+    star(True)
     print("ok")

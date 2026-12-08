@@ -43,6 +43,7 @@ namespace Krakatuk.Core
         public int Lanes = 1;            // nutcrackers on screen
         public int MiniGames;            // mini-games per run
         public int WinCoins;             // coins for clearing the level
+        public bool Platformer;          // «Орех в бегах»: a NutRun stage instead of nutcracker waves
         public IReadOnlyList<WaveSpec> Waves;
     }
 }

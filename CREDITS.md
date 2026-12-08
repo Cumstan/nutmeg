@@ -5,6 +5,7 @@
 | Шрифт Lobster (заголовки, кнопки) | `Krakatuk/Assets/Resources/Fonts/Lobster-Regular.ttf` | The Lobster Project Authors (Pablo Impallari), Google Fonts | SIL OFL 1.1 (`Lobster-OFL.txt` рядом) |
 | Иконки клавиш, мыши, тача (Input Prompts 1.5A) | `Krakatuk/Assets/Resources/Sprites/Keys/` | Kenney (kenney.nl), через opengameart.org/content/input-prompts | CC0 (`Kenney-License.txt` рядом) |
 | Текстура досок Planks037A | `art_raw/textures/ambientcg_Planks037A.jpg` → `mini_board.png`, `mini_hole.png` (`tools/make_props.py`) | ambientCG (ambientcg.com) | CC0 |
+| Шрифт Yeseva One (уведомления, цифры HUD) | `Krakatuk/Assets/Resources/Fonts/YesevaOne-Regular.ttf` | The Yeseva One Project Authors, Google Fonts | SIL OFL 1.1 (`YesevaOne-OFL.txt` рядом) |
 | Шрифт Inter SemiBold | `Krakatuk/Assets/Resources/Fonts/Inter-SemiBold.ttf` | The Inter project authors (rsms.me/inter), копия из поставки Unity 6000.6 | SIL OFL 1.1 (`Inter-LICENSE.txt` рядом) |
 
 ## Сгенерировано ИИ
@@ -24,3 +25,10 @@
 | nutcracker_head / nutcracker_jaw | из `art_raw/recraft/nutcracker_head_B.png`, AI-generated (Recraft) |
 | room_tree, room_star, room_garland, room_clock, room_clock_pendulum, room_fireplace, room_fire, room_window, room_gifts, room_rug | AI-generated (Recraft) |
 | mini_mouse, mini_soldier | AI-generated (Recraft) |
+| room_bg, mini_gift_pink/blue/green/gold, boost_heal/slow/wide/shield | AI-generated (Google Gemini), фон вырезан скриптом, обработка `tools/process_recraft.py` |
+
+## Своя работа (скрипты)
+| Файл | Как сделано |
+|---|---|
+| ui_tooth, ui_tooth_lost, ui_coin, ui_star, ui_star_empty, mini_cup | нарисованы `tools/make_props.py` |
+| Вся музыка и звуки (`Resources/Audio/*.wav`) | синтезированы `tools/make_audio.py`: свои мелодии, тембр музыкальной шкатулки, ничего не сэмплировано |

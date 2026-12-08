@@ -84,7 +84,13 @@ namespace Krakatuk.Core
                 },
                 new LevelSpec
                 {
-                    Number = 3, NameKey = "level3", Lanes = 2, MiniGames = 3, WinCoins = 25,
+                    // The nut runs through the room to the tree: a platformer between the mouse raid and the finale.
+                    Number = 3, NameKey = "level_run", Platformer = true, WinCoins = 20,
+                    Waves = new[] { W(Walnut(t1)) },   // placeholder: the session only keeps teeth and score
+                },
+                new LevelSpec
+                {
+                    Number = 4, NameKey = "level3", Lanes = 2, MiniGames = 3, WinCoins = 25,
                     Waves = new[]
                     {
                         W2(new[] { Walnut(t3), Almond(t3), Walnut(t3) },

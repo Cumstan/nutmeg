@@ -8,7 +8,7 @@ namespace Krakatuk
     public sealed class RainView
     {
         static readonly string[] NutIds = { "hazel", "walnut", "almond", "coconut" };
-        const float NutScale = 0.75f, TokenSize = 1.1f;
+        const float NutScale = 1.0f, TokenSize = 1.25f;
 
         readonly Transform root;
         readonly Font font;
@@ -19,7 +19,7 @@ namespace Krakatuk
         sealed class Token
         {
             public Transform Tf;
-            public SpriteRenderer Body;
+            public SpriteRenderer Body, IconArt;
             public TextMesh Icon;
         }
 
@@ -42,6 +42,43 @@ namespace Krakatuk
             RainKind.Shield => new Color(0.95f, 0.75f, 0.25f),
             _ => Color.white,
         };
+
+        static string BoostName(RainKind kind) => kind switch
+        {
+            RainKind.Heal => "heal",
+            RainKind.Slow => "slow",
+            RainKind.Wide => "wide",
+            _ => "shield",
+        };
+
+        /// <summary>Wrapped present in the boost's colour (Gemini art), or null.</summary>
+        public static Sprite GiftSprite(RainKind kind) => Art.Get("mini_gift_" + kind switch
+        {
+            RainKind.Heal => "pink",
+            RainKind.Slow => "blue",
+            RainKind.Wide => "green",
+            _ => "gold",
+        });
+
+        /// <summary>The boost's own icon (tooth, snowflake, branch, gingerbread shield), or null.</summary>
+        public static Sprite BoostSprite(RainKind kind) => Art.Get("boost_" + BoostName(kind));
+
+        /// <summary>Puts a present with the boost icon on its front into two renderers; false if the art is missing.</summary>
+        public static bool DressGift(SpriteRenderer box, SpriteRenderer icon, RainKind kind, float height)
+        {
+            var gift = GiftSprite(kind);
+            var mark = BoostSprite(kind);
+            if (gift == null || mark == null) return false;
+            box.sprite = gift;
+            box.color = Color.white;
+            box.transform.localScale = Vector3.one * (height / gift.bounds.size.y);
+            icon.sprite = mark;
+            icon.enabled = true;
+            float iconSize = height * 0.42f;
+            icon.transform.localScale = Vector3.one * (iconSize / Mathf.Max(mark.bounds.size.x, mark.bounds.size.y));
+            icon.transform.localPosition = new Vector3(0f, -height * 0.17f, 0f);   // centre of the plain front face
+            return true;
+        }
 
         public static string BoostIcon(RainKind kind) => kind switch
         {
@@ -95,9 +132,15 @@ namespace Krakatuk
                 float s = NutScale * look.Scale * (token.Body.sprite == Shapes.Circle ? 1.3f : 1f);
                 token.Body.transform.localScale = Vector3.one * s;
                 token.Icon.text = "";
+                token.IconArt.enabled = false;
+            }
+            else if (DressGift(token.Body, token.IconArt, it.Kind, TokenSize * 1.35f))
+            {
+                token.Icon.text = "";
             }
             else
             {
+                token.IconArt.enabled = false;
                 token.Body.sprite = Shapes.Circle;
                 token.Body.color = BoostColor(it.Kind);
                 token.Body.transform.localScale = Vector3.one * TokenSize;
@@ -127,7 +170,11 @@ namespace Krakatuk
             mr.sharedMaterial = font.material;
             mr.sortingOrder = 21;
 
-            return new Token { Tf = go.transform, Body = body, Icon = icon };
+            var iconArt = new GameObject("IconArt").AddComponent<SpriteRenderer>();
+            iconArt.transform.SetParent(go.transform, false);
+            iconArt.sortingOrder = 21;
+            iconArt.enabled = false;
+            return new Token { Tf = go.transform, Body = body, Icon = icon, IconArt = iconArt };
         }
 
         void Release(Token t)

@@ -17,6 +17,20 @@ namespace Krakatuk
         /// <summary>Festive display font (Lobster, OFL 1.1): ru/kk/en letters, no symbol glyphs (♥ ◆ ●).</summary>
         public static Font TitleFont => titleFont ??= Resources.Load<Font>("Fonts/Lobster-Regular") ?? MainFont;
 
+        static Font noticeFont;
+        /// <summary>Yeseva One: festive but readable. Pop-ups, banners and HUD numbers. No U+2212, see Notice().</summary>
+        public static Font NoticeFont => noticeFont ??= Resources.Load<Font>("Fonts/YesevaOne-Regular") ?? TitleFont;
+
+        /// <summary>Yeseva has no minus sign; swap it for an en dash.</summary>
+        public static string Notice(string s)
+        {
+            if (s == null) return null;
+            s = s.Replace('\u2212', '\u2013');
+            // No \u2665 \u2248 \u2194 \u25c6 in Yeseva either: the boost icons in the HUD carry that meaning.
+            foreach (var g in new[] { "\u2665", "\u2248", "\u2194", "\u25c6" }) s = s.Replace(g + " ", "").Replace(g, "");
+            return s;
+        }
+
         public static readonly Color Cream = new(0.95f, 0.9f, 0.78f);
         public static readonly Color Paper = new(0.97f, 0.92f, 0.82f);
         public static readonly Color Ink = new(0.23f, 0.14f, 0.09f);

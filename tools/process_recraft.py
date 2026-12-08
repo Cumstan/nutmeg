@@ -2,7 +2,7 @@
 
     python tools/process_recraft.py
 
-Reads  art_raw/recraft/*.png
+Reads  art_raw/recraft/*.png  (Recraft, plus Gemini art cut out by hand: room_bg, mini_gift_*, boost_*)
 Writes Krakatuk/Assets/Resources/Sprites/<name>.png  (trimmed, scaled, sides multiple of 4)
 
 Special cases:
@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "art_raw/recraft"
 OUT = ROOT / "Krakatuk/Assets/Resources/Sprites"
 
-MAX_SIDE = {"room_garland": 2048}
+MAX_SIDE = {"room_garland": 2048, "room_bg": 2048}
+SMALL = ("mini_gift_", "boost_")      # HUD / board icons: 512 is plenty
 DEFAULT_MAX = 1024
 
 # nutcracker_head_B.png (1024×1576): straight gap between upper and lower teeth, jaw block x range.
@@ -80,7 +81,8 @@ def main():
         if name == "nutcracker_head_B":
             continue
         img = star() if name == "room_star" else Image.open(path).convert("RGBA")
-        img = fit(trim(img), MAX_SIDE.get(name, DEFAULT_MAX))
+        limit = 512 if name.startswith(SMALL) else MAX_SIDE.get(name, DEFAULT_MAX)
+        img = fit(trim(img), limit)
         img.save(OUT / f"{name}.png")
         print(f"{name}: {img.size}")
 

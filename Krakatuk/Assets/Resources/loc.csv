@@ -1,79 +1,79 @@
 # key;ru;kk;en   (semicolon-separated; \n = line break; empty cell falls back to ru)
 title;Кракатук;Кракатук;Krakatuk
-subtitle;Рождественская сказка о самом твёрдом орехе;Ең қатты жаңғақ туралы жаңажылдық ертегі;A Christmas tale of the hardest nut
+subtitle;Рождественская сказка про самый твёрдый орех;Ең қатты жаңғақ туралы жаңажылдық ертегі;A Christmas tale of the hardest nut
 lang;Язык: русский;Тіл: қазақша;Language: English
 sound_on;Звук: вкл;Дыбыс: қосулы;Sound: on
 sound_off;Звук: выкл;Дыбыс: өшірулі;Sound: off
 shake_on;Тряска: вкл;Шайқалу: қосулы;Screen shake: on
 shake_off;Тряска: выкл;Шайқалу: өшірулі;Screen shake: off
-rotate;Поверни телефон боком, так праздник поместится целиком;Телефонды жатқыз, сонда мереке толық сияды;Turn your phone sideways so the whole party fits
+rotate;Поверни телефон боком, иначе праздник не влезет;Телефонды жатқыз, сонда мереке толық сияды;Turn your phone sideways, the party needs room
 best;рекорд {0};рекорд {0};best {0}
-locked;пока под замком;әзірге құлыптаулы;still under lock
+locked;закрыт;жабық;locked
 level_button;{0}. {1};{0}. {1};{0}. {1}
 level1;Сочельник;Мереке қарсаңы;Christmas Eve
 level2;Мышиный набег;Тышқандар шабуылы;The Mouse Raid
 level3;Полночь у ёлки;Шырша басындағы түн ортасы;Midnight by the Tree
 level_wave;Ур. {0} · волна {1} из {2};{0}-деңгей · {1}/{2}-толқын;Lv {0} · wave {1} of {2}
-wave_n;Волна {0}! Орехи на подходе;{0}-толқын! Жаңғақтар келе жатыр;Wave {0}! More nuts incoming
+wave_n;Волна {0}. Орехи идут;{0}-толқын. Жаңғақтар келе жатыр;Wave {0}. Here come the nuts
 score;Очки: {0};Ұпай: {0};Score: {0}
 combo;Серия ×{0};Серия ×{0};Streak ×{0}
 teeth;Зубы: {0};Тістер: {0};Teeth: {0}
 coins_hud;Монетки: {0};Тиындар: {0};Coins: {0}
-intro_walnut;Грецкий орех. Зелёная полоска уже, целься точнее;Грек жаңғағы. Жасыл жолақ тарлау, дәлірек көзде;Walnut. The green strip is thinner, aim well
-intro_almond;Миндаль! Шкала мчится, как сани с горки;Бадам! Шкала таудан сырғанаған шанадай зымырайды;Almond! The gauge races like a sled downhill
-intro_coconut;Кокос крепкий: расколи его в два удара;Кокос мықты: оны екі соққымен жар;Coconut is tough: crack it in two hits
-intro_pistachio;Фисташка хитрит: зелёная зона пляшет вверх-вниз;Пісте айлакер: жасыл аймақ жоғары-төмен билейді;Pistachio plays tricks: the green zone dances up and down
-intro_cedar;Кедровый орешек. Зона крошечная, торопиться некуда;Самырсын жаңғағы. Аймақ кішкентай, асықпа;Pine nut. Tiny zone, no need to rush
-intro_coal;Карагандинский уголёк! Не кусай, пусть катится мимо;Қарағанды көмірі! Тістеме, домалап өтіп кетсін;A lump of Karaganda coal! Don't bite, let it roll by
-intro_giant_coconut;БОСС: Кокос-великан\nТри точных удара подряд;БОСС: Алып кокос\nҚатарынан үш дәл соққы;BOSS: The Giant Coconut\nThree clean hits in a row
-intro_mouseking;БОСС: Орех Мышиного короля\nЧетыре удара подряд, а зона пляшет;БОСС: Тышқан патшасының жаңғағы\nҚатарынан төрт соққы, аймақ билейді;BOSS: The Mouse King's Nut\nFour hits in a row, and the zone dances
-intro_krakatuk;КРАКАТУК! Крепче карагандинского угля\nТри точных удара подряд;КРАКАТУК! Қарағанды көмірінен де қатты\nҚатарынан үш дәл соққы;KRAKATUK! Harder than Karaganda coal\nThree clean hits in a row
-intro_double_boss;ДВОЙНОЙ БОСС!\nКракатук слева, орех Мышиного короля справа;ҚОС БОСС!\nСолда Кракатук, оңда Тышқан патшасының жаңғағы;DOUBLE BOSS!\nKrakatuk on the left, the Mouse King's Nut on the right
-hint_hold;Зажми кнопку мыши, пробел или экран, и челюсть начнёт сжиматься;Тінтуірді, бос орын пернесін немесе экранды басып тұр, жақ қысыла бастайды;Hold the mouse, space or the screen and the jaw starts to squeeze
-hint_release;Отпускай, когда стрелка в зелёной зоне!;Көрсеткіш жасыл аймаққа кіргенде жібер!;Let go while the needle is in the green!
-hint_under;Слабовато, зуб потерян. Держи подольше;Әлсіздеу, бір тіс кетті. Ұзағырақ ұста;A bit weak, a tooth is gone. Hold longer
-hint_over;Пережал! Ядрышко в крошку, зуб потерян;Қатты қыстың! Дәні ұнтақ болды, бір тіс кетті;Too hard! The kernel crumbled and a tooth is gone
-hint_timeout;Орех укатился под ёлку, зуб потерян;Жаңғақ шыршаның астына домалап кетті, бір тіс кетті;The nut rolled under the tree and a tooth is gone
-hint_good;Хрусь! Помни: три промаха, и сказка закончится;Шырт! Есіңде болсын: үш қате, ертегі бітеді;Crack! Remember: three misses and the tale is over
-hint_two;Два Щелкунчика! Каждым управляй своей кнопкой;Екі Щелкунчик! Әрқайсысын өз батырмасымен басқар;Two Nutcrackers! Each one has its own button
-hint_two_touch;Два Щелкунчика! Левая половина экрана для левого, правая для правого;Екі Щелкунчик! Экранның сол жартысы сол жаққа, оң жартысы оң жаққа;Two Nutcrackers! Left half of the screen for the left one, right half for the right
+intro_walnut;Грецкий. Зелёная полоска поуже, целься аккуратнее;Грек жаңғағы. Жасыл жолақ тарлау, дәлірек көзде;Walnut. The green strip is thinner, so be careful
+intro_almond;Миндаль. Стрелка летит, как санки с горки;Бадам. Шкала таудан сырғанаған шанадай зымырайды;Almond. The needle flies like a sled downhill
+intro_coconut;Кокос с одного раза не сдаётся, нужно два удара;Кокос мықты: оны екі соққымен жар;Coconut won't give in to one bite. It takes two
+intro_pistachio;Фисташка вредничает, зелёная зона ездит вверх-вниз;Пісте айлакер: жасыл аймақ жоғары-төмен билейді;Pistachio is sneaky, the green zone slides up and down
+intro_cedar;Кедровый орешек. Зона крошечная, не спеши;Самырсын жаңғағы. Аймақ кішкентай, асықпа;Pine nut. The zone is tiny, take your time
+intro_coal;Это карагандинский уголь. Не кусай, пусть катится;Қарағанды көмірі. Тістеме, домалап өтіп кетсін;That's Karaganda coal. Don't bite, let it roll
+intro_giant_coconut;БОСС: Кокос-великан\nТри точных удара подряд;БОСС: Алып кокос\nҚатарынан үш дәл соққы;BOSS: The Giant Coconut\nThree clean bites in a row
+intro_mouseking;БОСС: орех Мышиного короля\nЧетыре удара подряд, и зона не стоит на месте;БОСС: Тышқан патшасының жаңғағы\nҚатарынан төрт соққы, аймақ билейді;BOSS: The Mouse King's Nut\nFour bites in a row, and the zone won't sit still
+intro_krakatuk;КРАКАТУК. Твёрже карагандинского угля\nТри точных удара подряд;КРАКАТУК! Қарағанды көмірінен де қатты\nҚатарынан үш дәл соққы;KRAKATUK. Harder than Karaganda coal\nThree clean bites in a row
+intro_double_boss;ДВА БОССА СРАЗУ\nСлева Кракатук, справа орех Мышиного короля;ҚОС БОСС\nСолда Кракатук, оңда Тышқан патшасының жаңғағы;TWO BOSSES AT ONCE\nKrakatuk on the left, the Mouse King's Nut on the right
+hint_hold;Зажми мышь, пробел или палец на экране, и челюсть начнёт давить;Тінтуірді, бос орын пернесін немесе экранды басып тұр, жақ қысыла бастайды;Hold the mouse, Space or a finger on the screen and the jaw starts to press
+hint_release;Отпускай, когда стрелка в зелёном;Көрсеткіш жасыл аймаққа кіргенде жібер;Let go while the needle is in the green
+hint_under;Не дожал, минус зуб. Держи чуть дольше;Әлсіздеу, бір тіс кетті. Ұзағырақ ұста;Not enough, that's a tooth. Hold a little longer
+hint_over;Пережал, ядрышко в крошку и минус зуб;Қатты қыстың, дәні ұнтақ болды, бір тіс кетті;Too hard, the kernel's crumbs now, and a tooth is gone
+hint_timeout;Орех укатился под ёлку, минус зуб;Жаңғақ шыршаның астына домалап кетті, бір тіс кетті;The nut rolled under the tree, that's a tooth
+hint_good;Хрусь. Вот так. Зубов три, береги их;Шырт! Есіңде болсын: үш қате, ертегі бітеді;Crack. That's it. You have three teeth, look after them
+hint_two;Два Щелкунчика, у каждого своя кнопка;Екі Щелкунчик! Әрқайсысын өз батырмасымен басқар;Two Nutcrackers, one button each
+hint_two_touch;Два Щелкунчика. Левая половина экрана для левого, правая для правого;Екі Щелкунчик! Экранның сол жартысы сол жаққа, оң жартысы оң жаққа;Two Nutcrackers. Left half of the screen for the left one, right half for the right
 keys_left;F · левая кнопка;F · сол батырма;F · left mouse
 keys_right;J · правая кнопка;J · оң батырма;J · right mouse
 keys_left_touch;тап слева;сол жақты бас;tap left
 keys_right_touch;тап справа;оң жақты бас;tap right
 fb_cracked;Хрусь!;Шырт!;Crack!
-fb_partial;Ещё разок!;Тағы бір рет!;Once more!
-fb_avoided;Катись, уголёк!;Домала, көмір!;Roll on, coal!
-fb_under;Слабо! −1 зуб;Әлсіз! −1 тіс;Too weak! −1 tooth
-fb_crushed;Пережал! −1 зуб;Қатты қыстың! −1 тіс;Too hard! −1 tooth
-fb_timeout;Укатился! −1 зуб;Домалап кетті! −1 тіс;Rolled away! −1 tooth
-fb_coal;Это уголь! −1 зуб;Бұл көмір! −1 тіс;That's coal! −1 tooth
-fb_soldier;Это же наш солдатик! −1 зуб;Бұл біздің сарбаз ғой! −1 тіс;That's our soldier! −1 tooth
-fb_shielded;Щит выручил!;Қалқан құтқарды!;The shield saved you!
-rain_title;Ореховый снегопад!;Жаңғақ қары!;Nut Snowfall!
-rain_hint;Лови орехи и подарки ♥ ≈ ↔ ◆, а уголь не трогай;Жаңғақтар мен сыйлықтарды ұста ♥ ≈ ↔ ◆, көмірге тиме;Catch nuts and gifts ♥ ≈ ↔ ◆, leave the coal alone
-mice_title;Мыши в норках!;Індегі тышқандар!;Mice in the holes!
-mice_hint;Щёлкай мышей и подарки. Оловянного солдатика не трогай, он за нас;Тышқандар мен сыйлықтарды бас. Қалайы сарбазға тиме, ол біз жақта;Tap the mice and gifts. Spare the tin soldier, he's on our side
-mini_perfect;Идеально! +200 и 5 монеток;Мінсіз! +200 және 5 тиын;Perfect! +200 and 5 coins
-boost_heal;♥ Зуб вырос обратно!;♥ Тіс қайта шықты!;♥ A tooth grew back!
-boost_slow;≈ Шкала притормозит на 3 ореха;≈ 3 жаңғаққа шкала баяулайды;≈ The gauge slows down for 3 nuts
-boost_wide;↔ Зелёная зона шире на 3 ореха;↔ 3 жаңғаққа жасыл аймақ кеңейеді;↔ A wider green zone for 3 nuts
+fb_partial;Ещё разок;Тағы бір рет;Again
+fb_avoided;Катись, уголёк;Домала, көмір;Roll on, coal
+fb_under;Слабо, −1 зуб;Әлсіз, −1 тіс;Too soft, −1 tooth
+fb_crushed;Пережал, −1 зуб;Қатты қыстың, −1 тіс;Too hard, −1 tooth
+fb_timeout;Укатился, −1 зуб;Домалап кетті, −1 тіс;Gone, −1 tooth
+fb_coal;Это уголь, −1 зуб;Бұл көмір, −1 тіс;That was coal, −1 tooth
+fb_soldier;Эй, это наш солдатик, −1 зуб;Бұл біздің сарбаз ғой, −1 тіс;Hey, that's our soldier, −1 tooth
+fb_shielded;Щит спас;Қалқан құтқарды;Saved by the shield
+rain_title;Ореховый снегопад;Жаңғақ қары;Nut snowfall
+rain_hint;Лови орехи и подарки ♥ ≈ ↔ ◆, уголь не трогай;Жаңғақтар мен сыйлықтарды ұста ♥ ≈ ↔ ◆, көмірге тиме;Catch nuts and gifts ♥ ≈ ↔ ◆, leave the coal
+mice_title;Мыши в норках;Індегі тышқандар;Mice in the holes
+mice_hint;Щёлкай мышей и подарки. Солдатика не трогай, он свой;Тышқандар мен сыйлықтарды бас. Қалайы сарбазға тиме, ол біз жақта;Tap the mice and the gifts. Leave the soldier, he's with us
+mini_perfect;Ни одной ошибки: +200 и 5 монеток;Мінсіз: +200 және 5 тиын;Not a single slip: +200 and 5 coins
+boost_heal;♥ Зуб вырос обратно;♥ Тіс қайта шықты;♥ A tooth grew back
+boost_slow;≈ Три ореха стрелка будет медленнее;≈ 3 жаңғаққа шкала баяулайды;≈ The needle slows down for three nuts
+boost_wide;↔ Три ореха зелёная зона шире;↔ 3 жаңғаққа жасыл аймақ кеңейеді;↔ A wider green zone for three nuts
 boost_shield;◆ Щит простит один промах;◆ Қалқан бір қатені кешіреді;◆ The shield forgives one miss
 boost_slow_left;≈ Медленнее: {0};≈ Баяу: {0};≈ Slower: {0}
 boost_wide_left;↔ Шире: {0};↔ Кеңірек: {0};↔ Wider: {0}
 boost_shield_left;◆ Щит: {0};◆ Қалқан: {0};◆ Shield: {0}
-win_title;Уровень пройден!;Деңгей өтілді!;Level cleared!
-win_text;Щелкунчик шагает дальше. Впереди орехи покрепче;Щелкунчик алға басады. Алда қаттырақ жаңғақтар күтіп тұр;The Nutcracker marches on. Tougher nuts lie ahead
-final_title;Кракатук расколот!;Кракатук жарылды!;Krakatuk is cracked!
-final_text;Принцесса Пирлипат спасена, а Щелкунчик снова принц. С праздником!;Пирлипат ханшайым құтқарылды, ал Щелкунчик қайтадан ханзада. Мерекеңмен!;Princess Pirlipat is saved and the Nutcracker is a prince again. Happy holidays!
-lose_title;Зубы кончились…;Тістер таусылды…;Out of teeth…
-lose_text;Мышиный король хихикает под ёлкой. Покажи ему ещё раз!;Тышқан патшасы шырша астында күліп отыр. Оған тағы бір көрсет!;The Mouse King is giggling under the tree. Show him again!
+win_title;Уровень пройден;Деңгей өтілді;Level done
+win_text;Щелкунчик идёт дальше, а орехи там ещё крепче;Щелкунчик алға басады. Алда қаттырақ жаңғақтар күтіп тұр;On goes the Nutcracker. The nuts only get harder from here
+final_title;Кракатук расколот;Кракатук жарылды;Krakatuk is cracked
+final_text;Принцесса Пирлипат спасена, Щелкунчик снова принц. С Новым годом!;Пирлипат ханшайым құтқарылды, ал Щелкунчик қайтадан ханзада. Мерекеңмен!;Princess Pirlipat is saved and the Nutcracker is a prince again. Happy New Year!
+lose_title;Зубы кончились;Тістер таусылды…;Out of teeth
+lose_text;Мышиный король хихикает под ёлкой. Попробуешь ещё?;Тышқан патшасы шырша астында күліп отыр. Оған тағы бір көрсет!;The Mouse King is giggling under the tree. One more go?
 result_score;Очки: {0}\nВремя: {1}\nРекорд уровня: {2}\nМонетки: +{3};Ұпай: {0}\nУақыт: {1}\nДеңгей рекорды: {2}\nТиындар: +{3};Score: {0}\nTime: {1}\nLevel best: {2}\nCoins: +{3}
-new_record;Новый рекорд!;Жаңа рекорд!;New record!
-next_level;Дальше!;Әрі қарай!;Onward!
+new_record;Новый рекорд;Жаңа рекорд;New best
+next_level;Дальше;Әрі қарай;Next
 again;Ещё раз;Тағы бір рет;Play again
 menu;В меню;Мәзірге;Menu
-room_button;Комната Щелкунчика · монетки: {0};Щелкунчиктің бөлмесі · тиындар: {0};The Nutcracker's room · coins: {0}
+room_button;Комната · {0} монеток;Бөлме · {0} тиын;Room · {0} coins
 room_title;Комната Щелкунчика;Щелкунчиктің бөлмесі;The Nutcracker's Room
 coins_total;Монетки: {0};Тиындар: {0};Coins: {0}
 room_price;{0} · {1} монеток;{0} · {1} тиын;{0} · {1} coins
@@ -92,38 +92,67 @@ sound_on_short;Звук: да;Дыбыс: иә;Sound: on
 sound_off_short;Звук: нет;Дыбыс: жоқ;Sound: off
 shake_on_short;Тряска: да;Шайқалу: иә;Shake: on
 shake_off_short;Тряска: нет;Шайқалу: жоқ;Shake: off
-title_footer;Esc в игре открывает паузу;Ойын кезінде Esc үзіліс ашады;Press Esc in game to pause
+title_footer;Пауза в игре на Esc;Ойын кезінде Esc үзіліс ашады;Esc pauses the game
 pause_title;Пауза;Үзіліс;Paused
 resume;Продолжить;Жалғастыру;Continue
-restart;Начать уровень заново;Деңгейді қайта бастау;Restart level
+restart;Заново;Қайта бастау;Restart
 how_to_play;Как играть;Қалай ойнау керек;How to play
 quit_menu;Выйти в меню;Мәзірге шығу;Quit to menu
-pause_note;Esc: вернуться в игру;Esc: ойынға оралу;Esc: back to the game
-lets_go;Поехали!;Кеттік!;Let's go!
-brief_note;Пробел или Enter тоже запускают;Бос орын немесе Enter да бастайды;Space or Enter works too
-brief_note_mini;Стартуем сами через пару секунд;Бірер секундтан кейін өзі басталады;Starts by itself in a moment
-brief_hold;Зажми пробел или кнопку мыши: челюсть начнёт сжимать орех;Бос орынды немесе тінтуірді басып тұр: жақ жаңғақты қыса бастайды;Hold Space or the mouse button: the jaw starts squeezing
-brief_hold_touch;Прижми палец к экрану: челюсть начнёт сжимать орех;Саусағыңды экранға басып тұр: жақ жаңғақты қыса бастайды;Hold your finger on the screen: the jaw starts squeezing
-brief_release;Отпусти, когда стрелка в зелёной зоне. Хрусь!;Көрсеткіш жасыл аймаққа кіргенде жібер. Шырт!;Let go while the needle is in the green. Crack!
-brief_minis;Иногда падает доска с мини-игрой: там подарки-бусты и монетки;Кейде шағын ойыны бар тақта түседі: онда бустар мен тиындар бар;Sometimes a board drops with a mini-game: boosts and coins inside
-brief_coal;Новые гости: пляшущая фисташка и уголь. Уголь не кусай!;Жаңа қонақтар: билейтін пісте мен көмір. Көмірді тістеме!;New guests: a dancing pistachio and coal. Don't bite the coal!
-brief_teeth;Недожал, пережал или опоздал: минус зуб. Три промаха, и сказка окончена;Әлсіз, тым қатты не кешікті: бір тіс кетеді. Үш қате, ертегі бітеді;Too weak, too hard or too slow: lose a tooth. Three misses end the tale
-brief_left;Левый Щелкунчик: F или левая кнопка мыши;Сол Щелкунчик: F немесе тінтуірдің сол батырмасы;Left Nutcracker: F or the left mouse button
-brief_left_touch;Левый Щелкунчик: держи палец на левой половине экрана;Сол Щелкунчик: саусақты экранның сол жартысында ұста;Left Nutcracker: hold the left half of the screen
-brief_right;Правый Щелкунчик: J или правая кнопка мыши;Оң Щелкунчик: J немесе тінтуірдің оң батырмасы;Right Nutcracker: J or the right mouse button
-brief_right_touch;Правый Щелкунчик: держи палец на правой половине экрана;Оң Щелкунчик: саусақты экранның оң жартысында ұста;Right Nutcracker: hold the right half of the screen
-brief_two_gauges;У каждого своя шкала: отпускай каждую в её зелёной зоне;Әрқайсысының өз шкаласы бар: әрқайсысын өз жасыл аймағында жібер;Each has its own gauge: release each one in its green zone
-brief_teeth_shared;Зубы общие на двоих. Три промаха, и сказка окончена;Тістер екеуіне ортақ. Үш қате, ертегі бітеді;The teeth are shared. Three misses end the tale
-brief_rain_tap;Щёлкай по летящим орехам: очки и монетки;Ұшып бара жатқан жаңғақтарды бас: ұпай мен тиындар;Tap the flying nuts: points and coins
-brief_gifts;Подарки дают бусты: зуб, медленная шкала, широкая зона, щит;Сыйлықтар бустар береді: тіс, баяу шкала, кең аймақ, қалқан;Gifts give boosts: a tooth, a slower gauge, a wider zone, a shield
-brief_rain_coal;Уголь не трогай: минус зуб;Көмірге тиме: бір тіс кетеді;Don't touch the coal: you lose a tooth
-brief_mice_tap;Щёлкай мышей, пока не спрятались;Тышқандарды жасырынып үлгергенше бас;Tap the mice before they hide
-brief_mice_gifts;Подарки из норок тоже лови, в них бусты;Індерден шыққан сыйлықтарды да ұста, ішінде бустар бар;Grab the gifts from the holes too, they hold boosts
-brief_mice_soldier;Оловянный солдатик за нас: его не трогай!;Қалайы сарбаз біз жақта: оған тиме!;The tin soldier is on our side: leave him be!
-brief_shell_watch;Смотри, под каким стаканчиком золотой орех;Алтын жаңғақ қай кесенің астында екенін бақыла;Watch which cup hides the golden nut
-brief_shell_pick;Стаканчики перемешаются. Щёлкни тот, где орех;Кеселер араласады. Жаңғақ барын бас;The cups shuffle. Tap the one with the nut
-brief_shell_wrong;Три раунда, каждый быстрее. Ошибся: минус зуб;Үш раунд, әрқайсысы жылдамырақ. Қателессең: бір тіс кетеді;Three rounds, each faster. A wrong pick costs a tooth
+pause_note;Esc, чтобы вернуться;Esc: ойынға оралу;Esc to go back
+lets_go;Поехали;Кеттік;Let's go
+brief_note;Можно и пробелом или Enter;Бос орын немесе Enter да бастайды;Space or Enter work too
+brief_note_mini;Начнётся само через пару секунд;Бірер секундтан кейін өзі басталады;Starts on its own in a few seconds
+brief_hold;Зажми пробел или кнопку мыши, и челюсть начнёт давить на орех;Бос орынды немесе тінтуірді басып тұр: жақ жаңғақты қыса бастайды;Hold Space or the mouse button and the jaw starts pressing on the nut
+brief_hold_touch;Держи палец на экране, и челюсть начнёт давить на орех;Саусағыңды экранға басып тұр: жақ жаңғақты қыса бастайды;Keep a finger on the screen and the jaw starts pressing on the nut
+brief_release;Отпусти, пока стрелка в зелёном. Тогда хрусь;Көрсеткіш жасыл аймаққа кіргенде жібер. Шырт!;Let go while the needle is in the green. Then it cracks
+brief_minis;Иногда сверху падает доска с мини-игрой. Там бусты и монетки;Кейде шағын ойыны бар тақта түседі: онда бустар мен тиындар бар;Now and then a board drops in with a mini-game. Boosts and coins on it
+brief_coal;Новенькие: фисташка, у которой зона ездит, и уголь. Уголь не кусай;Жаңа қонақтар: билейтін пісте мен көмір. Көмірді тістеме;New here: the pistachio with a moving zone, and coal. Don't bite the coal
+brief_teeth;Слабо, слишком сильно или поздно — минус зуб. Зубов всего три;Әлсіз, тым қатты не кешікті: бір тіс кетеді. Үш қате, ертегі бітеді;Too soft, too hard or too late costs a tooth. You only have three
+brief_left;Левый Щелкунчик — F или левая кнопка мыши;Сол Щелкунчик: F немесе тінтуірдің сол батырмасы;Left Nutcracker: F or the left mouse button
+brief_left_touch;Левый Щелкунчик — палец на левой половине экрана;Сол Щелкунчик: саусақты экранның сол жартысында ұста;Left Nutcracker: finger on the left half of the screen
+brief_right;Правый Щелкунчик — J или правая кнопка мыши;Оң Щелкунчик: J немесе тінтуірдің оң батырмасы;Right Nutcracker: J or the right mouse button
+brief_right_touch;Правый Щелкунчик — палец на правой половине экрана;Оң Щелкунчик: саусақты экранның оң жартысында ұста;Right Nutcracker: finger on the right half of the screen
+brief_two_gauges;У каждого своя шкала, следи за обеими;Әрқайсысының өз шкаласы бар: әрқайсысын өз жасыл аймағында жібер;Each one has its own gauge, keep an eye on both
+brief_teeth_shared;Зубы на двоих одни и те же, всего три;Тістер екеуіне ортақ. Үш қате, ертегі бітеді;They share the same three teeth
+brief_rain_tap;Щёлкай по орехам, пока летят. За каждый очки и монетка;Ұшып бара жатқан жаңғақтарды бас: ұпай мен тиындар;Tap the nuts while they fly. Each one is points and a coin
+brief_gifts;В подарках бусты: новый зуб, медленная стрелка, широкая зона, щит;Сыйлықтар бустар береді: тіс, баяу шкала, кең аймақ, қалқан;Gifts hold boosts: a new tooth, a slower needle, a wider zone, a shield
+brief_rain_coal;Уголь не трогай, это минус зуб;Көмірге тиме: бір тіс кетеді;Don't touch the coal, it costs a tooth
+brief_mice_tap;Щёлкай мышей, пока не спрятались;Тышқандарды жасырынып үлгергенше бас;Tap the mice before they duck back in
+brief_mice_gifts;Из норок иногда лезут подарки, их тоже бери;Індерден шыққан сыйлықтарды да ұста, ішінде бустар бар;Sometimes a gift pops out of a hole. Grab it too
+brief_mice_soldier;Оловянный солдатик за нас, его не трогай;Қалайы сарбаз біз жақта: оған тиме;The tin soldier is on our side, leave him alone
+brief_shell_watch;Запомни, под каким стаканчиком золотой орех;Алтын жаңғақ қай кесенің астында екенін бақыла;Remember which cup has the golden nut
+brief_shell_pick;Стаканчики перемешаются. Щёлкни тот, где орех;Кеселер араласады. Жаңғақ барын бас;The cups get shuffled. Tap the one with the nut
+brief_shell_wrong;Три раунда, с каждым быстрее. Не угадал — минус зуб;Үш раунд, әрқайсысы жылдамырақ. Қателессең: бір тіс кетеді;Three rounds, each one faster. A wrong guess costs a tooth
 shell_title;Где орешек?;Жаңғақ қайда?;Where's the nut?
-shell_hint;Следи за золотым орехом и щёлкни нужный стаканчик;Алтын жаңғақты бақылап, дұрыс кесені бас;Follow the golden nut and tap the right cup
-fb_shell_right;Нашёл! +150;Таптың! +150;Found it! +150
-fb_shell_wrong;Пусто! −1 зуб;Бос! −1 тіс;Empty! −1 tooth
+shell_hint;Следи за золотым орехом;Алтын жаңғақты бақылап, дұрыс кесені бас;Keep your eye on the golden nut
+fb_shell_right;Угадал, +150;Таптың, +150;Got it, +150
+fb_shell_wrong;Пусто, −1 зуб;Бос, −1 тіс;Empty, −1 tooth
+res_score;Очки;Ұпай;Score
+res_time;Время;Уақыт;Time
+res_best;Рекорд уровня;Деңгей рекорды;Level best
+res_coins;Монетки;Тиындар;Coins
+play;Играть;Ойнау;Play
+replay;Ещё раз;Қайта ойнау;Play again
+settings;Настройки;Баптаулар;Settings
+choose_level;Выбери главу;Тарауды таңда;Choose a chapter
+chapter;Глава {0};{0}-тарау;Chapter {0}
+chapter_locked;Сначала пройди главу {0};Алдымен {0}-тарауды өт;Finish chapter {0} first
+not_played;Ещё не пройдена;Әлі өтілмеген;Not played yet
+level_run;Орех в бегах;Қашқын жаңғақ;The Runaway Nut
+run_hint;A/D — бежать, пробел — прыжок;A/D — жүгіру, бос орын — секіру;A/D to run, Space to jump
+run_hint_touch;Тапни, чтобы прыгнуть;Секіру үшін түрт;Tap to jump
+brief_run_move;Беги к ёлке стрелками или A и D;Шыршаға қарай бағыттауыштармен не A мен D арқылы жүгір;Run to the tree with the arrows or A and D
+brief_run_auto;Орех катится сам, твоё дело — прыжки;Жаңғақ өзі домалайды, сен тек секір;The nut rolls by itself, you do the jumping
+brief_run_jump;Прыжок: подержи — прыгнешь выше;Секіру: ұзағырақ бассаң, биігірек;Jump: hold longer to jump higher
+brief_run_stomp;Деревянных щелкунчиков бей сверху. Сбоку они кусаются;Ағаш шақшақтарды үстінен бас. Бүйірден тістейді;Stomp wooden nutcrackers from above. From the side they bite
+fb_stomp;Хрясь;Шарт;Crunch
+fb_hurt;Укусили, −1 зуб;Тістеп алды, −1 тіс;Bitten, −1 tooth
+fb_fall;Провалился, −1 зуб;Құлап кетті, −1 тіс;Fell in, −1 tooth
+run_done;Добежал до ёлки;Шыршаға жетті;Made it to the tree
+map_title;Карта сказки;Ертегі картасы;Story map
+whats_new;Что нового;Не жаңа;What's new
+new_1;Учимся щёлкать: держи, отпускай в зелёной зоне. Зубов три, береги их;Шағуды үйренеміз: ұста, жасыл аймақта жібер. Тіс үшеу, сақта;Learn to crack: hold, let go in the green. Three teeth, mind them
+new_2;Уголь среди орехов и мыши в норках. В конце ждёт Мышиный король;Жаңғақтар арасында көмір, інде тышқандар. Соңында Тышқан патша;Coal among the nuts and mice in holes. The Mouse King waits at the end
+new_3;Никаких щелкунчиков в руках: орех сам бежит к ёлке и прыгает по деревянным солдатам;Жаңғақ шыршаға өзі жүгіреді, ағаш солдаттардың үстінен секіреді;No jaws this time: the nut runs to the tree and hops on wooden soldiers
+new_4;Два щелкунчика сразу и орех Кракатук. Финал сказки;Бірден екі шақшақ және Кракатук жаңғағы. Ертегі соңы;Two nutcrackers at once and the Krakatuk nut. The finale
+brief_run_teeth;Укус или падение в яму — минус зуб. Зубов всего три;Тістеу не шұңқырға құлау — бір тіс кетеді. Тіс үшеу ғана;A bite or a fall costs a tooth. Three teeth in all

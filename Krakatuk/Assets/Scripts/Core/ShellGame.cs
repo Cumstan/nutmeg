@@ -5,13 +5,13 @@ namespace Krakatuk.Core
     public enum ShellPhase { Show, Lower, Shuffle, Pick, Reveal, Done }
 
     /// <summary>
-    /// «Где орешек?» — the shell game. A golden nut is shown under one of three cups, the cups
+    /// «Где орешек?» — the shell game. A golden nut is shown under one of four cups, the cups
     /// shuffle, the player taps the cup with the nut. Three rounds, each faster. A wrong pick
     /// costs a tooth (shared with the main game). Board-local coordinates.
     /// </summary>
     public sealed class ShellGame : IMiniGame
     {
-        public const int Cups = 3, Rounds = 3, PointsPerRound = 150;
+        public const int Cups = 4, Rounds = 3, PointsPerRound = 150;
         public const float ShowTime = 1.1f, LowerTime = 0.35f, RevealTime = 1.1f, Lead = 0.3f;
         public const float CupHalfWidth = 1.25f, CupHeight = 2.4f;
 
@@ -26,7 +26,7 @@ namespace Krakatuk.Core
         {
             this.level = level;
             this.rng = rng;
-            spacing = Math.Min(4f, halfWidth * 0.45f);
+            spacing = Math.Min(3.6f, halfWidth * 1.6f / (Cups - 1));   // cups span 80% of the board
             for (int i = 0; i < Cups; i++) slotOf[i] = i;
             Phase = ShellPhase.Show;
             phaseTime = -Lead;
@@ -95,7 +95,7 @@ namespace Krakatuk.Core
 
         public bool NutVisible => Phase is ShellPhase.Show or ShellPhase.Lower or ShellPhase.Reveal;
 
-        static float SlotXFor(int slot, float spacing) => (slot - 1) * spacing;
+        static float SlotXFor(int slot, float spacing) => (slot - (Cups - 1) / 2f) * spacing;
         float SlotX(int slot) => SlotXFor(slot, spacing);
 
         static float Ease(float t) => t * t * (3f - 2f * t);

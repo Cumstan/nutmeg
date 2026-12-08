@@ -205,6 +205,14 @@ namespace Krakatuk.Core
             return advance ? Finish(lane, result) : result;
         }
 
+        /// <summary>Win from outside the waves (the platformer level reaching its flag).</summary>
+        public void ForceWin()
+        {
+            if (IsOver) return;
+            Won = true;
+            Score += Teeth * BonusPerTooth;
+        }
+
         /// <returns>true when this was the last tooth.</returns>
         bool LoseTooth()
         {

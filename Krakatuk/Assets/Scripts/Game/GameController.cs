@@ -11,7 +11,7 @@ namespace Krakatuk
     /// </summary>
     public sealed class GameController : MonoBehaviour
     {
-        enum State { Title, Room, Briefing, Playing, Mini, Result }
+        enum State { Title, Room, Briefing, Playing, Mini, Run, Result }
         enum MiniPhase { Drop, Brief, Play, Lift }
 
         const float BannerSeconds = 2.5f;
@@ -34,6 +34,9 @@ namespace Krakatuk
         StageView stage;
         BoardView board;
         RainView rainView;
+        NutRunView runView;
+        NutRun run;
+        bool runPlaying;
         MiceView miceView;
         ShellView shellView;
         TitleScreen title;
@@ -56,11 +59,13 @@ namespace Krakatuk
         {
             cam = Camera.main;
             levels = Balance.Levels();
+            Progress.Migrate();
             input = new HoldInput();
             audio = new AudioService(transform);
             room = new RoomView(transform);
             stage = new StageView(transform, Ui.MainFont);
             rainView = new RainView(transform, Ui.MainFont);
+            runView = new NutRunView(transform);
             board = new BoardView(transform);
             miceView = new MiceView(board.Root, Ui.MainFont);
             shellView = new ShellView(board.Root);
@@ -70,7 +75,7 @@ namespace Krakatuk
             juice.Init(cam, canvas);   // flash sits above HUD, below menus
             title = new TitleScreen(canvas, levels, audio, OnLevelChosen, OnRoom);
             roomScreen = new RoomScreen(canvas, OnBuy, OnMenu);
-            result = new ResultScreen(canvas, OnMenu);
+            result = new ResultScreen(canvas, audio, OnMenu);
             brief = new BriefingCard(canvas, respectPause: true);
             pause = new PauseScreen(canvas, audio, Resume, RestartFromPause, HowToFromPause, MenuFromPause);
             help = new BriefingCard(canvas, respectPause: false);
@@ -159,22 +164,113 @@ namespace Krakatuk
             title.Show(false);
             result.Hide();
             stage.Configure(level.Lanes);
+            stage.SetTutorial(level.Number == 1);
             stage.SetVisible(true);
             stage.NewNut();
             hud.Show(true);
             hud.Hint("");
+            hud.Level(() => Loc.T("level_button", level.Number, Loc.T(level.NameKey)));
             stage.Render(session);
             hud.Render(session, runCoins);
+            if (level.Platformer) { StartRunLevel(); return; }
             audio.PlayMusic(Music.Game);
-            brief.Show(Loc.T(level.NameKey), LevelRows(level), Loc.T("lets_go"), Loc.T("brief_note"), BeginLevel);
+            brief.Show(() => new Brief(Loc.T(level.NameKey), LevelRows(level), Loc.T("lets_go"), Loc.T("brief_note")), BeginLevel);
         }
+
+        // ---------------- level 3: «Орех в бегах» ----------------
+
+        void StartRunLevel()
+        {
+            stage.SetVisible(false);
+            stage.SetTutorial(false);
+            run = new NutRun(level.Number, rng);
+            runPlaying = false;
+            runView.Show(run);
+            runView.Render(run, screenFit.HalfWidth);
+            audio.PlayMusic(Music.Game);
+            brief.Show(() => new Brief(Loc.T(level.NameKey), RunRows(), Loc.T("lets_go"), Loc.T("brief_note")), BeginRun);
+        }
+
+        void BeginRun()
+        {
+            audio.Play(Sfx.Click);
+            state = State.Run;
+            runPlaying = true;
+            hud.Hint(() => Loc.T(Touch ? "run_hint_touch" : "run_hint"));
+        }
+
+        void UpdateRun()
+        {
+            if (run == null) return;
+            if (runPlaying)
+            {
+                var kb = Keyboard.current;
+                var pointer = Pointer.current;
+                bool overUi = UnityEngine.EventSystems.EventSystem.current?.IsPointerOverGameObject() ?? false;
+                bool tap = pointer != null && pointer.press.wasPressedThisFrame && !overUi;
+                bool hold = pointer != null && pointer.press.isPressed && !overUi;
+                float move = Touch ? 1f : 0f;   // touch: auto-run, tap to jump
+                bool jump = tap, held = hold;
+                if (kb != null)
+                {
+                    if (kb.rightArrowKey.isPressed || kb.dKey.isPressed) move += 1f;
+                    if (kb.leftArrowKey.isPressed || kb.aKey.isPressed) move -= 1f;
+                    jump |= kb.spaceKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame;
+                    held |= kb.spaceKey.isPressed || kb.upArrowKey.isPressed || kb.wKey.isPressed;
+                }
+                OnRunEvent(run.Tick(Time.deltaTime, Mathf.Clamp(move, -1f, 1f), jump, held));
+            }
+            if (run != null) runView.Render(run, screenFit.HalfWidth);
+            hud.Render(session, runCoins);
+        }
+
+        void OnRunEvent(RunEvent ev)
+        {
+            var pos = runView.HeroWorld(run);
+            switch (ev)
+            {
+                case RunEvent.Stomp:
+                    session.AddScore(NutRun.StompPoints);
+                    audio.Play(Sfx.Crack);
+                    hud.Feedback(Loc.T("fb_stomp"), Ui.Gold);
+                    juice.Feedback(FeelTier.Small, pos, new Color(0.75f, 0.12f, 0.14f));
+                    break;
+                case RunEvent.Kernel:
+                    session.AddScore(NutRun.KernelPoints);
+                    runCoins++;
+                    audio.Play(Sfx.Click, 0f);
+                    break;
+                case RunEvent.Hurt:
+                case RunEvent.Fell:
+                    audio.Play(Sfx.Crush);
+                    hud.Feedback(Loc.T(ev == RunEvent.Fell ? "fb_fall" : "fb_hurt"), Ui.Red);
+                    juice.Feedback(FeelTier.Large, pos, new Color(0.55f, 0.35f, 0.2f), bad: true);
+                    if (session.Damage() == SessionEvent.Lost) { runPlaying = false; EndRun(); }
+                    break;
+                case RunEvent.Finished:
+                    runPlaying = false;
+                    session.ForceWin();
+                    hud.Hint("");
+                    hud.Feedback(Loc.T("run_done"), Ui.Gold);
+                    EndRun();
+                    break;
+            }
+        }
+
+        static List<BriefRow> RunRows() => new()
+        {
+            Touch ? new BriefRow(Loc.T("brief_run_auto"), Keys("touch_tap")) : new BriefRow(Loc.T("brief_run_move"), iconText: "A  D"),
+            new BriefRow(Loc.T("brief_run_jump"), Touch ? Keys("touch_tap") : Keys("keyboard_space")),
+            new BriefRow(Loc.T("brief_run_stomp"), iconText: "!"),
+            new BriefRow(Loc.T("brief_run_teeth"), iconText: "●●●"),
+        };
 
         void BeginLevel()
         {
             audio.Play(Sfx.Click);
             state = State.Playing;
             armed[0] = armed[1] = false;
-            hud.Hint(level.Number == 1 ? Loc.T("hint_hold") : level.Lanes == 2 ? Loc.T(Application.isMobilePlatform ? "hint_two_touch" : "hint_two") : "");
+            hud.Hint(() => level.Number == 1 ? Loc.T("hint_hold") : level.Lanes == 2 ? Loc.T(Application.isMobilePlatform ? "hint_two_touch" : "hint_two") : "");
         }
 
         void EndRun()
@@ -188,7 +284,7 @@ namespace Krakatuk
         {
             if (session.Won) runCoins += level.WinCoins;
             Wallet.Add(runCoins);
-            bool record = Progress.Submit(level.Number, session.Score, session.Won, levels.Count);
+            bool record = Progress.Submit(level.Number, session.Score, session.Won, levels.Count, ResultScreen.Stars(session));
             audio.Play(session.Won ? Sfx.Win : Sfx.Lose, 0f);
             yield return new WaitForSecondsRealtime(ResultDelay);
             audio.PlayMusic(session.Won ? Music.Win : Music.Menu);
@@ -213,15 +309,19 @@ namespace Krakatuk
             if (kb != null && kb.escapeKey.wasPressedThisFrame)
             {
                 if (help.Visible) help.Hide();
+                else if (state == State.Title && title.OverlayOpen) title.CloseOverlays();
                 else if (paused) Resume();
                 else Pause();
             }
             if (paused) return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
             DebugKeys();
+#endif
             switch (state)
             {
                 case State.Playing: UpdatePlaying(); break;
                 case State.Mini: UpdateMini(); break;
+                case State.Run: UpdateRun(); break;
             }
         }
 
@@ -307,11 +407,13 @@ namespace Krakatuk
                     break;
                 case SessionEvent.Under:
                     hud.Feedback(Loc.T("fb_under"), Ui.Red);
+                    stage.Wince(lane);
                     audio.Play(Sfx.Under);
                     juice.Feedback(FeelTier.Small, pos, debris, bad: true);
                     break;
                 case SessionEvent.Crushed:
                     hud.Feedback(Loc.T("fb_crushed"), Ui.Red);
+                    stage.Wince(lane);
                     audio.Play(Sfx.Crush);
                     stage.Slam(lane);
                     if (!nut.IsBoss) stage.NutDone(lane, nut.Id, cracked: false);
@@ -319,12 +421,14 @@ namespace Krakatuk
                     break;
                 case SessionEvent.TimedOut:
                     hud.Feedback(Loc.T("fb_timeout"), Ui.Red);
+                    stage.Wince(lane);
                     audio.Play(Sfx.Timeout);
                     stage.NutDone(lane, nut.Id, cracked: false);
                     juice.AddTrauma(0.3f);
                     break;
                 case SessionEvent.BitCoal:
                     hud.Feedback(Loc.T("fb_coal"), Ui.Red);
+                    stage.Wince(lane);
                     audio.Play(Sfx.Crush);
                     stage.Slam(lane);
                     stage.NutDone(lane, nut.Id, cracked: false);
@@ -344,6 +448,7 @@ namespace Krakatuk
                     break;
                 case SessionEvent.Lost:
                     stage.Slam(lane);
+                    stage.Wince(lane);
                     juice.Feedback(FeelTier.Large, pos, debris, bad: true);
                     EndRun();
                     break;
@@ -356,18 +461,18 @@ namespace Krakatuk
             {
                 shownWave = session.WaveIndex;
                 bool boss = session.CurrentWave.IsBoss;
-                hud.Level(Loc.T("level_wave", level.Number, shownWave + 1, session.WaveCount));
+                hud.Level(() => Loc.T("level_button", level.Number, Loc.T(level.NameKey)));
                 if (shownWave > 0 || level.Number > 1)
                 {
-                    if (!boss) hud.Banner(shownWave == 0 ? Loc.T(level.NameKey) : Loc.T("wave_n", shownWave + 1), BannerSeconds);
-                    if (shownWave > 0) hud.Hint("");
+                    if (!boss) { int w = shownWave; hud.Banner(() => w == 0 ? Loc.T(level.NameKey) : Loc.T("wave_n", w + 1), BannerSeconds); }
+                    if (shownWave > 0) { hud.Hint(""); stage.SetTutorial(false); }
                     audio.Play(Sfx.Wave, 0f);
                 }
-                else hud.Banner(Loc.T(level.NameKey), BannerSeconds);
+                else hud.Banner(() => Loc.T(level.NameKey), BannerSeconds);
                 if (boss)
                 {
                     audio.PlayMusic(Music.Boss);
-                    if (level.Lanes == 2) { hud.Banner(Loc.T("intro_double_boss"), BannerSeconds + 1f); MarkIntroduced(); return; }
+                    if (level.Lanes == 2) { hud.Banner(() => Loc.T("intro_double_boss"), BannerSeconds + 1f); MarkIntroduced(); return; }
                 }
             }
 
@@ -380,7 +485,7 @@ namespace Krakatuk
                 if (!introduced.Add(nut.Id)) continue;
                 string key = "intro_" + nut.Id;
                 string text = Loc.T(key);
-                if (text != key) hud.Banner(text, BannerSeconds + 0.5f);
+                if (text != key) hud.Banner(() => Loc.T(key), BannerSeconds + 0.5f);
             }
         }
 
@@ -402,12 +507,12 @@ namespace Krakatuk
             if (level.Number != 1 || session.WaveIndex != 0) return;
             switch (ev)
             {
-                case SessionEvent.Under: hud.Hint(Loc.T("hint_under")); return;
-                case SessionEvent.Crushed: hud.Hint(Loc.T("hint_over")); return;
-                case SessionEvent.TimedOut: hud.Hint(Loc.T("hint_timeout")); return;
-                case SessionEvent.Cracked: hud.Hint(Loc.T("hint_good")); return;
+                case SessionEvent.Under: hud.Hint(() => Loc.T("hint_under")); return;
+                case SessionEvent.Crushed: hud.Hint(() => Loc.T("hint_over")); return;
+                case SessionEvent.TimedOut: hud.Hint(() => Loc.T("hint_timeout")); return;
+                case SessionEvent.Cracked: hud.Hint(() => Loc.T("hint_good")); return;
             }
-            if (held && !tutorialHolding) hud.Hint(Loc.T("hint_release"));
+            if (held && !tutorialHolding) hud.Hint(() => Loc.T("hint_release"));
             tutorialHolding = held;
         }
 
@@ -420,7 +525,7 @@ namespace Krakatuk
             Juice.Paused = true;
             Time.timeScale = 0f;
             audio.Play(Sfx.Click, 0f);
-            pause.Show(Loc.T("level_button", level.Number, Loc.T(level.NameKey)) + " · " + Loc.T("score", session.Score));
+            pause.Show(() => Loc.T("level_button", level.Number, Loc.T(level.NameKey)) + " · " + Loc.T("score", session.Score));
         }
 
         void Resume()
@@ -456,10 +561,12 @@ namespace Krakatuk
         void HowToFromPause()
         {
             audio.Play(Sfx.Click, 0f);
-            if (state == State.Mini && mini != null)
-                help.Show(Loc.T(mini.TitleKey), MiniRows(mini), Loc.T("back"), "", null);
+            if (level != null && level.Platformer && state is State.Run)
+                help.Show(() => new Brief(Loc.T(level.NameKey), RunRows(), Loc.T("back"), ""), null);
+            else if (state == State.Mini && mini != null)
+                help.Show(() => new Brief(Loc.T(mini.TitleKey), MiniRows(mini), Loc.T("back"), ""), null);
             else
-                help.Show(Loc.T(level.NameKey), LevelRows(level), Loc.T("back"), "", null);
+                help.Show(() => new Brief(Loc.T(level.NameKey), LevelRows(level), Loc.T("back"), ""), null);
         }
 
         // ---------------- how-to-play cards ----------------
@@ -520,12 +627,15 @@ namespace Krakatuk
             };
         }
 
-        // Playtest helpers. TODO: remove before release (see PLAN.md).
+        // Playtest helpers, compiled out of release builds.
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Editor / development builds only: F8 shell game, F9 next mini-game, F10 unlock all, F11 +100 coins.</summary>
         void DebugKeys()
         {
             var kb = Keyboard.current;
             if (kb == null) return;
             if (kb.f9Key.wasPressedThisFrame && state == State.Playing) StartMini();
+            if (kb.f8Key.wasPressedThisFrame && state == State.Playing) { nextMiniKind = 2; StartMini(); }   // shell game
             if (kb.f10Key.wasPressedThisFrame && state == State.Title)
             {
                 PlayerPrefs.SetInt("unlocked", levels.Count);
@@ -533,6 +643,7 @@ namespace Krakatuk
             }
             if (kb.f11Key.wasPressedThisFrame && state is State.Title or State.Room) Wallet.Add(100);
         }
+#endif
 
         // ---------------- mini-games on the board ----------------
 
@@ -560,6 +671,7 @@ namespace Krakatuk
             if (mini is ShellGame) shellView.Show();
             miniPhase = MiniPhase.Drop;
             state = State.Mini;
+            hud.MiniActive = true;
             rainView.SetActive(true);
             juice.SetTension(0f);
             hud.Hint("");
@@ -579,7 +691,7 @@ namespace Krakatuk
                 case MiniPhase.Drop:
                     if (!board.Ready) break;
                     miniPhase = MiniPhase.Brief;
-                    brief.Show(Loc.T(mini.TitleKey), MiniRows(mini), Loc.T("lets_go"), Loc.T("brief_note_mini"), BeginMini, autoStart: 5f);
+                    brief.Show(() => new Brief(Loc.T(mini.TitleKey), MiniRows(mini), Loc.T("lets_go"), Loc.T("brief_note_mini")), BeginMini, autoStart: 5f);
                     break;
 
                 case MiniPhase.Brief:
@@ -610,7 +722,7 @@ namespace Krakatuk
         {
             if (state != State.Mini) return;
             miniPhase = MiniPhase.Play;
-            hud.Hint(Loc.T(mini.HintKey));
+            { string hk = mini.HintKey; hud.Hint(() => Loc.T(hk)); }
         }
 
         // Mouse holes and cups live on the board (local y), the nut rain in world space.
@@ -686,7 +798,11 @@ namespace Krakatuk
 
         void ClearMini()
         {
+            run = null;
+            runPlaying = false;
+            runView.Hide();
             mini = null;
+            hud.MiniActive = false;
             rainView.Clear();
             miceView.Hide();
             shellView.Hide();

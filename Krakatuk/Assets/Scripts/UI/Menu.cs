@@ -29,18 +29,25 @@ namespace Krakatuk
     /// </summary>
     public sealed class TitleScreen
     {
-        readonly GameObject root;
-        readonly Text title, subtitle, langLabel, soundLabel, shakeLabel, roomLabel, footer;
+        const float ColX = 300f;
+
+        readonly GameObject root, settingsPanel;
+        readonly Text title, subtitle, playLabel, roomLabel, settingsLabel, footer;
+        readonly Text settingsHeader, langLabel, soundLabel, shakeLabel, settingsBack;
         readonly IReadOnlyList<LevelSpec> levels;
-        readonly List<(Button button, Text label)> levelButtons = new();
+        readonly LevelMap map;
         readonly AudioService audio;
         readonly TitleAnim anim;
+        readonly PauseAnim settingsAnim;
+        readonly Sprite starOn, starOff;
 
         public TitleScreen(Transform canvas, IReadOnlyList<LevelSpec> levels, AudioService audio,
                            System.Action<int> onLevel, System.Action onRoom)
         {
             this.levels = levels;
             this.audio = audio;
+            starOn = Art.Get("ui_star");
+            starOff = Art.Get("ui_star_empty");
             var rt = Ui.Panel("Title", canvas, new Color(0.06f, 0.02f, 0.04f, 0.5f));
             root = rt.gameObject;
             UiSnow.Create(rt, 70);
@@ -53,45 +60,64 @@ namespace Krakatuk
             anim = root.AddComponent<TitleAnim>();
             anim.Build(content, audio);
 
-            const float colX = 300f;
-            title = Ui.Title("Name", content, 190, Ui.Gold, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f),
-                             new Vector2(colX, 330f), new Vector2(1300f, 240f));
+            var mid = new Vector2(0.5f, 0.5f);
+            title = Ui.Title("Name", content, 190, Ui.Gold, TextAnchor.MiddleCenter, mid, new Vector2(ColX, 330f), new Vector2(1300f, 240f));
             title.supportRichText = true;
-            subtitle = Ui.Title("Sub", content, 50, Ui.Cream, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f),
-                                new Vector2(colX, 205f), new Vector2(1300f, 80f));
+            subtitle = Ui.Title("Sub", content, 48, Ui.Cream, TextAnchor.MiddleCenter, mid, new Vector2(ColX, 205f), new Vector2(1300f, 80f));
 
+            // Main menu: one clear primary action, two secondary ones.
             var buttons = new List<RectTransform>();
-            for (int i = 0; i < levels.Count; i++)
+            var play = Ui.Button("Play", content, new Vector2(ColX, 60f), new Vector2(620f, 128f), out playLabel, () =>
             {
-                int number = levels[i].Number;
-                var btn = Ui.Button("Level" + number, content, new Vector2(colX, 85f - i * 112f), new Vector2(760f, 96f),
-                                    out var label, () => onLevel(number));
-                levelButtons.Add((btn, label));
-                buttons.Add((RectTransform)btn.transform);
-            }
-            var room = Ui.Button("Room", content, new Vector2(colX, -255f), new Vector2(760f, 88f), out roomLabel, onRoom, primary: false);
+                audio.Play(Sfx.Click);
+                OpenLevels();
+            });
+            playLabel.resizeTextMaxSize = 64;
+            var room = Ui.Button("Room", content, new Vector2(ColX, -80f), new Vector2(620f, 96f), out roomLabel, onRoom, primary: false);
             roomLabel.color = Ui.Gold;
+            var settings = Ui.Button("Settings", content, new Vector2(ColX, -192f), new Vector2(620f, 96f), out settingsLabel, () =>
+            {
+                audio.Play(Sfx.Click);
+                OpenSettings();
+            }, primary: false);
+            buttons.Add((RectTransform)play.transform);
             buttons.Add((RectTransform)room.transform);
+            buttons.Add((RectTransform)settings.transform);
 
-            var lang = Ui.Button("Lang", content, new Vector2(colX - 260f, -370f), new Vector2(240f, 72f), out langLabel, Loc.Next, primary: false);
-            var sound = Ui.Button("Sound", content, new Vector2(colX, -370f), new Vector2(240f, 72f), out soundLabel, () =>
+            footer = Ui.Label("Footer", rt, 26, new Color(1f, 1f, 1f, 0.55f), TextAnchor.LowerRight,
+                              new Vector2(1f, 0f), new Vector2(-30f, 24f), new Vector2(1200f, 40f));
+
+            // ---- Level select: the story map.
+            map = new LevelMap(rt, levels, audio, onLevel);
+
+            // ---- Settings card.
+            var sp = Ui.Panel("Settings", rt, new Color(0.03f, 0.01f, 0.02f, 0.75f));
+            settingsPanel = sp.gameObject;
+            var sfill = Ui.Box("Card", sp, Vector2.zero, new Vector2(720f, 640f), Ui.Paper, Ui.Gold, 10f);
+            var scard = (RectTransform)sfill.transform.parent.parent;
+            var sribbon = Ui.Box("Ribbon", scard, new Vector2(0f, 310f), new Vector2(520f, 120f), Ui.Red, Ui.Gold, 6f);
+            settingsHeader = Ui.Title("Header", sribbon.transform, 64, Ui.Cream, TextAnchor.MiddleCenter, mid, new Vector2(0f, 4f), new Vector2(490f, 110f));
+            Ui.Button("Sound", scard, new Vector2(0f, 150f), new Vector2(520f, 92f), out soundLabel, () =>
             {
                 audio.ToggleMute();
                 audio.Play(Sfx.Click);
                 Refresh();
-            }, primary: false);
-            var shake = Ui.Button("Shake", content, new Vector2(colX + 260f, -370f), new Vector2(240f, 72f), out shakeLabel, () =>
+            });
+            Ui.Button("Shake", scard, new Vector2(0f, 40f), new Vector2(520f, 92f), out shakeLabel, () =>
             {
                 Juice.ShakeStrength = Juice.ShakeStrength > 0f ? 0f : 1f;
                 audio.Play(Sfx.Click);
                 Refresh();
-            }, primary: false);
-            buttons.Add((RectTransform)lang.transform);
-            buttons.Add((RectTransform)sound.transform);
-            buttons.Add((RectTransform)shake.transform);
-
-            footer = Ui.Label("Footer", rt, 26, new Color(1f, 1f, 1f, 0.55f), TextAnchor.LowerRight,
-                              new Vector2(1f, 0f), new Vector2(-30f, 24f), new Vector2(1000f, 40f));
+            });
+            Ui.Button("Lang", scard, new Vector2(0f, -70f), new Vector2(520f, 92f), out langLabel, () =>
+            {
+                audio.Play(Sfx.Click);
+                Loc.Next();
+            });
+            Ui.Button("Back", scard, new Vector2(0f, -220f), new Vector2(380f, 86f), out settingsBack, CloseOverlays, primary: false);
+            settingsAnim = settingsPanel.AddComponent<PauseAnim>();
+            settingsAnim.Init(scard);
+            settingsPanel.SetActive(false);
 
             anim.SetTitle(title, subtitle, buttons);
             Loc.Changed += Refresh;
@@ -101,37 +127,54 @@ namespace Krakatuk
 
         bool introPlayed;
 
+        /// <summary>An overlay (level select / settings) is open: Esc should close it, not leave the menu.</summary>
+        public bool OverlayOpen => map.Visible || settingsPanel.activeSelf;
+
         public void Show(bool visible)
         {
             root.SetActive(visible);
+            map.Hide();
+            settingsPanel.SetActive(false);
             if (!visible) return;
             Refresh();
             anim.Play(full: !introPlayed);
             introPlayed = true;
         }
 
+        void OpenLevels()
+        {
+            map.Open();
+        }
+
+        void OpenSettings()
+        {
+            Refresh();
+            settingsPanel.SetActive(true);
+            settingsPanel.transform.SetAsLastSibling();
+            settingsAnim.Open();
+        }
+
+        public void CloseOverlays()
+        {
+            if (map.Visible) { map.Close(); return; }
+            audio.Play(Sfx.Click);
+            settingsPanel.SetActive(false);
+        }
+
         void Refresh()
         {
             anim.SetTitleText(Loc.T("title"));
             subtitle.text = Loc.T("subtitle");
-            langLabel.text = Loc.T("lang_short");
-            soundLabel.text = Loc.T(audio.Muted ? "sound_off" : "sound_on");
-            shakeLabel.text = Loc.T(Juice.ShakeStrength > 0f ? "shake_on" : "shake_off");
+            playLabel.text = Loc.T("play");
             roomLabel.text = Loc.T("room_button", Wallet.Coins);
+            settingsLabel.text = Loc.T("settings");
             footer.text = Loc.T("title_footer");
 
-            for (int i = 0; i < levelButtons.Count; i++)
-            {
-                var level = levels[i];
-                var (button, label) = levelButtons[i];
-                bool open = Progress.IsUnlocked(level.Number);
-                button.interactable = open;
-                string name = Loc.T("level_button", level.Number, Loc.T(level.NameKey));
-                int best = Progress.Best(level.Number);
-                label.text = !open ? $"{name} · {Loc.T("locked")}"
-                           : best > 0 ? $"{name} · {Loc.T("best", best)}"
-                           : name;
-            }
+            settingsHeader.text = Loc.T("settings");
+            settingsBack.text = Loc.T("back");
+            langLabel.text = Loc.T("lang");
+            soundLabel.text = Loc.T(audio.Muted ? "sound_off" : "sound_on");
+            shakeLabel.text = Loc.T(Juice.ShakeStrength > 0f ? "shake_on" : "shake_off");
         }
     }
 
@@ -398,6 +441,17 @@ namespace Krakatuk
         }
     }
 
+    public readonly struct Brief
+    {
+        public readonly string Title, Go, Note;
+        public readonly IReadOnlyList<BriefRow> Rows;
+
+        public Brief(string title, IReadOnlyList<BriefRow> rows, string go, string note)
+        {
+            Title = title; Rows = rows; Go = go; Note = note;
+        }
+    }
+
     /// <summary>A paper card with a ribbon header, rows of key icons + text, and a «Go!» button.</summary>
     public sealed class BriefingCard
     {
@@ -459,6 +513,7 @@ namespace Krakatuk
 
             anim = root.AddComponent<CardAnim>();
             anim.Init(card, this, respectPause);
+            Loc.Changed += Relabel;
             root.SetActive(false);
         }
 
@@ -481,10 +536,29 @@ namespace Krakatuk
             return g;
         }
 
+        System.Func<Brief> source;
+
+        /// <param name="make">Builds the card text; called again when the language changes.</param>
         /// <param name="autoStart">Seconds until it starts by itself (0 = wait for the player).</param>
-        public void Show(string title, IReadOnlyList<BriefRow> content, string go, string noteText, System.Action onGo, float autoStart = 0f)
+        public void Show(System.Func<Brief> make, System.Action onGo, float autoStart = 0f)
         {
             this.onGo = onGo;
+            source = make;
+            Fill(make());
+            root.SetActive(true);
+            root.transform.SetAsLastSibling();
+            anim.Open(autoStart);
+        }
+
+        void Relabel()
+        {
+            if (root.activeSelf && source != null) Fill(source());
+        }
+
+        void Fill(Brief b)
+        {
+            string title = b.Title, go = b.Go, noteText = b.Note;
+            var content = b.Rows;
             goText = go;
             header.text = title;
             note.text = noteText;
@@ -508,9 +582,6 @@ namespace Krakatuk
                 texts[r].text = row.Text;
             }
             goLabel.text = go;
-            root.SetActive(true);
-            root.transform.SetAsLastSibling();
-            anim.Open(autoStart);
         }
 
         public void Hide() => root.SetActive(false);
@@ -646,9 +717,11 @@ namespace Krakatuk
 
         public bool Visible => root.activeSelf;
 
-        public void Show(string levelInfo)
+        System.Func<string> levelInfo;
+
+        public void Show(System.Func<string> levelInfo)
         {
-            info.text = levelInfo;
+            this.levelInfo = levelInfo;
             Refresh();
             root.SetActive(true);
             root.transform.SetAsLastSibling();
@@ -660,6 +733,7 @@ namespace Krakatuk
         void Refresh()
         {
             header.text = Loc.T("pause_title");
+            info.text = levelInfo?.Invoke() ?? "";
             resumeLabel.text = Loc.T("resume");
             restartLabel.text = Loc.T("restart");
             howLabel.text = Loc.T("how_to_play");

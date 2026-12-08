@@ -57,7 +57,7 @@ namespace Krakatuk.Core
                     Vx = -x * 0.25f + Lerp(-1f, 1f, (float)rng.NextDouble()),   // lean toward the centre
                     Vy = Lerp(10.5f, 12.5f, (float)rng.NextDouble()),           // apex ≈ y 0.1 … 2.7
                     Spin = Lerp(-200f, 200f, (float)rng.NextDouble()),
-                    Radius = kinds[i] == RainKind.Nut || kinds[i] == RainKind.Coal ? 0.75f : 0.65f,
+                    Radius = kinds[i] == RainKind.Nut || kinds[i] == RainKind.Coal ? 0.95f : 0.8f,
                 };
                 schedule.Add((Lead + span * i / total, item));
             }

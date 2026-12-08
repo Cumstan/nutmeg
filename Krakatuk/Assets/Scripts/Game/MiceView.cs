@@ -20,7 +20,8 @@ namespace Krakatuk
         sealed class Slot
         {
             public Transform Hole, Mouse, Soldier, Gift;
-            public SpriteRenderer GiftBox;
+            public SpriteRenderer GiftBox, Shadow, GiftArt, GiftMark;
+            public Transform GiftPrim;
             public TextMesh GiftIcon;
         }
 
@@ -51,6 +52,7 @@ namespace Krakatuk
         {
             foreach (var s in slots)
             {
+                s.Shadow.enabled = false;
                 s.Mouse.gameObject.SetActive(false);
                 s.Soldier.gameObject.SetActive(false);
                 s.Gift.gameObject.SetActive(false);
@@ -67,6 +69,10 @@ namespace Krakatuk
                 if (c.Kind == CritterKind.Gift)
                 {
                     var kind = (RainKind)((int)RainKind.Heal + (int)c.Boost);
+                    bool art = RainView.DressGift(slot.GiftArt, slot.GiftMark, kind, 1.35f);
+                    slot.GiftArt.enabled = art;
+                    slot.GiftMark.enabled = art;
+                    slot.GiftPrim.gameObject.SetActive(!art);
                     slot.GiftBox.color = RainView.BoostColor(kind);
                     slot.GiftIcon.text = RainView.BoostIcon(kind);
                 }
@@ -74,6 +80,13 @@ namespace Krakatuk
                 t.gameObject.SetActive(h > 0.01f);
                 t.localScale = new Vector3(0.6f + 0.4f * h, h, 1f);
                 t.localPosition = new Vector3(0f, 0.4f * h, 0f);
+
+                var sh = slot.Shadow;
+                sh.enabled = h > 0.01f;
+                sh.color = new Color(0f, 0f, 0f, 0.38f * h);
+                sh.transform.localPosition = new Vector3(0.35f + 0.3f * h, -0.12f + 0.08f * h, 0f);
+                sh.transform.localScale = new Vector3(0.9f + 0.7f * h, 0.32f + 0.12f * h, 1f);
+                sh.transform.localRotation = Quaternion.Euler(0f, 0f, 8f);
             }
         }
 
@@ -96,7 +109,7 @@ namespace Krakatuk
                 var sr = new GameObject("HoleArt").AddComponent<SpriteRenderer>();
                 sr.transform.SetParent(hole, false);
                 sr.sprite = holeSprite;
-                sr.sortingOrder = 21;
+                sr.sortingOrder = 20;
                 sr.transform.localPosition = new Vector3(0f, -0.1f, 0f);
                 sr.transform.localScale = Vector3.one * (2.2f / holeSprite.bounds.size.x);
             }
@@ -109,6 +122,8 @@ namespace Krakatuk
             }
 
             var slot = new Slot { Hole = hole };
+            // Cast shadow on the board, light from the upper left. Order 21: over the hole, under the critter.
+            slot.Shadow = Shapes.Disc("Shadow", hole, Color.clear, 1f, Vector2.zero, 21);
 
             slot.Mouse = Group("Mouse", hole);
             slot.Soldier = Group("Soldier", hole);
@@ -119,11 +134,19 @@ namespace Krakatuk
 
             // Gift: coloured box with a ribbon and the booster symbol.
             slot.Gift = Group("Gift", hole);
-            slot.GiftBox = Shapes.Rect("Box", slot.Gift, Color.white, new Vector2(1f, 0.9f), Vector2.zero, 22);
-            Shapes.Rect("RibbonV", slot.Gift, Ui.Gold, new Vector2(0.14f, 0.9f), Vector2.zero, 23);
-            Shapes.Rect("RibbonH", slot.Gift, Ui.Gold, new Vector2(1f, 0.14f), new Vector2(0f, 0.2f), 23);
+            slot.GiftArt = new GameObject("GiftArt").AddComponent<SpriteRenderer>();
+            slot.GiftArt.transform.SetParent(slot.Gift, false);
+            slot.GiftArt.transform.localPosition = Vector3.zero;
+            slot.GiftArt.sortingOrder = 22;
+            slot.GiftMark = new GameObject("GiftMark").AddComponent<SpriteRenderer>();
+            slot.GiftMark.transform.SetParent(slot.GiftArt.transform.parent, false);
+            slot.GiftMark.sortingOrder = 23;
+            slot.GiftPrim = Group("Prim", slot.Gift);
+            slot.GiftBox = Shapes.Rect("Box", slot.GiftPrim, Color.white, new Vector2(1f, 0.9f), Vector2.zero, 22);
+            Shapes.Rect("RibbonV", slot.GiftPrim, Ui.Gold, new Vector2(0.14f, 0.9f), Vector2.zero, 23);
+            Shapes.Rect("RibbonH", slot.GiftPrim, Ui.Gold, new Vector2(1f, 0.14f), new Vector2(0f, 0.2f), 23);
             var iconGo = new GameObject("Icon");
-            iconGo.transform.SetParent(slot.Gift, false);
+            iconGo.transform.SetParent(slot.GiftPrim, false);
             iconGo.transform.localPosition = new Vector3(0f, -0.15f, 0f);
             slot.GiftIcon = iconGo.AddComponent<TextMesh>();
             slot.GiftIcon.font = font;

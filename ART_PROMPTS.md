@@ -287,3 +287,144 @@ Game sprite: a large horizontal wooden plank board made of five warm brown plank
 [STYLE]
 Output: 1920x1024, transparent background.
 ```
+
+---
+
+## G. Шкала силы и таймер (итерация 4)
+
+Заливку, зелёную зону и движение рисует код. От арта нужны рамки с **пустым прозрачным окном** внутри, стрелка и значок.
+
+### G1. Рамка шкалы → `ui_gauge_frame`
+```
+Game UI sprite: a tall narrow vertical gauge frame for a Christmas toy game, like an antique brass thermometer mounted on a carved dark wooden plank: gold rim, small gold nail at the top and bottom, a tiny holly sprig with red berries on the top cap. The inner window is a long empty vertical rectangle with rounded ends, completely empty and transparent inside (the fill is drawn by code). Front view, symmetrical. Isolated.
+[STYLE]
+Output: portrait 384x1536, transparent background, transparent inner window.
+```
+
+### G2. Стрелка шкалы → `ui_gauge_needle`
+```
+Game UI sprite: a horizontal gold pointer for a gauge, shaped like a small ornate arrow pointing LEFT, with a round red jewel at the right end, polished gold with one highlight, dark brown outline. Isolated.
+[STYLE]
+Output: landscape 512x160, transparent background.
+```
+
+### G3. Рамка таймера → `ui_timer_frame`
+```
+Game UI sprite: a short horizontal progress bar frame for a Christmas toy game: carved dark wooden frame with a gold rim and rounded ends, a tiny gold bell on the left end. The inner slot is a long empty horizontal rounded rectangle, completely empty and transparent inside (the fill is drawn by code). Front view. Isolated.
+[STYLE]
+Output: landscape 1024x224, transparent background, transparent inner slot.
+```
+
+### G4. Значок таймера → `ui_timer_icon`
+```
+Game UI icon: a small wooden hourglass with gold caps and red sand, front view, simple bold silhouette readable at 48 px. Isolated.
+[STYLE]
+Output: 256x256, transparent background.
+```
+
+---
+
+## H. Щелкунчик теряет зубы (итерация 4)
+
+Три жизни = три зуба. Голова меняется после каждого промаха. Генерировать **редактированием `nutcracker_head_B`** (Recraft: Edit / Inpaint только по зубам), чтобы контур, шапка и линия челюсти совпали пиксель в пиксель: тогда нарезка `tools/process_recraft.py` подойдёт без изменений.
+
+| Файл | Зубов осталось | Что поменять |
+|---|---|---|
+| `nutcracker_head_B` | 3 | есть, исходник |
+| `nutcracker_head_B_2` | 2 | выбит один верхний зуб слева от центра, на его месте тёмная щель |
+| `nutcracker_head_B_1` | 1 | выбиты ещё два зуба (верхний справа и нижний в центре), маленький пластырь крест-накрест на щеке |
+| `nutcracker_head_B_0` | 0 | почти все зубы выбиты, осталось два кривых, брови виновато подняты, пластырь на щеке |
+
+Промпт для inpaint (выделить только ряд зубов):
+```
+Same wooden nutcracker head, same style and outlines. Inside the selected area: {описание из таблицы}. Missing teeth are dark empty gaps, the remaining teeth stay exactly as they are. Nothing else changes.
+[STYLE]
+```
+
+---
+
+## I. Иконки бустов (итерация 4)
+
+Рисуются в HUD (до 96 px) и на подарках в мини-играх (до 160 px). Должны читаться силуэтом. Цвет подарка-буста совпадает с цветом иконки.
+
+| Файл | Буст | Предмет |
+|---|---|---|
+| `boost_heal` | новый зуб | белый блестящий зуб с розовым сердечком-бантиком |
+| `boost_slow` | медленная стрелка | голубая снежинка, внутри маленькая улитка или песочные часы |
+| `boost_wide` | широкая зона | зелёная еловая ветка, растянутая между двумя стрелками в стороны |
+| `boost_shield` | щит | золотой круглый щит-пряник с глазурью и вишенкой |
+
+```
+Game UI icon: {предмет из таблицы}, front view, centered, bold simple silhouette readable at 64 px, thick dark brown outline. Isolated.
+[STYLE]
+Output: 512x512, transparent background.
+```
+
+---
+
+## J. Уровень 3 «Орех в бегах» (итерация 5)
+
+Сейчас всё нарисовано примитивами в `NutRunView.cs`. Сюжет: орех катится по комнате к ёлке. Вид сбоку, как в классическом платформере. Анимацию делаем раскадровкой: несколько кадров одного размера в отдельных PNG (`_1`, `_2`…), код их перелистывает.
+
+| Файл | Что | Размер | Кадры |
+|---|---|---|---|
+| `run_hero_walnut` | орех-герой: грецкий орех с глазками и решительной улыбкой, без рук и ног | 512×512 | 1 (катится вращением в коде) |
+| `run_hero_blink` | тот же, глаза закрыты | 512×512 | 1 |
+| `run_hero_hurt` | тот же, испуг, глаза-крестики | 512×512 | 1 |
+| `run_walker_1..4` | деревянный щелкунчик-солдатик в полный рост, шагает влево: кивер, красный мундир, белые ремни, борода | 512×768 | 4 (цикл шага) |
+| `run_walker_snap_1..2` | он же, челюсть щёлкает | 512×768 | 2 |
+| `run_walker_flat` | он же, сплющенный после прыжка сверху | 512×256 | 1 |
+| `run_kernel` | золотое ядрышко ореха с бликом | 256×256 | 1 |
+| `run_floor` | тайл пола-полки: деревянная доска с торцом, бесшовный по горизонтали | 512×256 | 1 |
+| `run_shelf` | книжная полка-платформа, бесшовная по горизонтали | 512×128 | 1 |
+| `run_bg_far` | дальний фон: стена комнаты, обои, окна со снегом, без пола; бесшовный по горизонтали | 2048×1024 | 1 |
+| `run_bg_mid` | средний план: тумбы, стулья, игрушки силуэтами, прозрачный фон | 2048×1024 | 1 |
+| `run_goal_tree` | финиш: ёлка с подарками и звездой | 1024×1536 | 1 |
+
+Промпт для героя:
+```
+Game character, side view: a round walnut with big friendly cartoon eyes and a determined smile, no arms or legs, rolling to the right. Bold simple silhouette readable at 64 px. Isolated.
+[STYLE]
+Output: 512x512, transparent background.
+```
+
+Промпт для врага (один кадр, остальные — «same character, next step of the walk cycle»):
+```
+Game enemy sprite, full body side view facing left: a small wooden nutcracker soldier walking, tall black shako with gold badge, red coat, white belts, white beard, big square jaw. Frame {N} of a 4-frame walk cycle. Isolated.
+[STYLE]
+Output: 512x768, transparent background.
+```
+
+Анимацию шага удобнее делать не генерацией каждого кадра, а нарезкой: голова/тело/ноги отдельными слоями, ноги качаем кодом. Если так проще, присылай слои `run_walker_head`, `run_walker_body`, `run_walker_leg`.
+
+---
+
+## K. Часы — перерисовать (итерация 5)
+
+На `room_clock` циферблат с кривыми римскими цифрами. Сейчас код закрывает его чистым кругом с рисками и стрелками. Нужен новый спрайт:
+
+| Файл | Что |
+|---|---|
+| `room_clock` | напольные часы, **пустой циферблат без цифр и без стрелок** (только риски по кругу или вообще чистый), маятник отдельно |
+| `room_clock_hand_hour`, `room_clock_hand_minute` | стрелки отдельно, вертикально, ось вращения в нижней трети, прозрачный фон |
+
+```
+Tall wooden grandfather clock, front view, Christmas toy style: dark wood case, gold trim, red panels. The clock face is a plain cream disc with 12 short tick marks, NO numerals and NO hands. The pendulum window is empty (pendulum is a separate sprite). Isolated.
+[STYLE]
+Output: 400x1024, transparent background.
+```
+
+---
+
+## L. Вступительные ролики уровней (итерация 5)
+
+Делаете через ИИ-видео, я вставляю. Показываются при нажатии «Играть» в превью уровня, кнопка «Пропустить» и Esc.
+
+| Файл | Уровень | Сюжет (5–10 с) |
+|---|---|---|
+| `intro_1.mp4` | Сочельник | вечер, комната, Мари находит щелкунчика под ёлкой |
+| `intro_2.mp4` | Мышиный набег | из-под пола вылезают мыши, щелкунчик готовится к бою |
+| `intro_3.mp4` | Орех в бегах | орех выкатывается из вазы и катится к ёлке |
+| `intro_4.mp4` | Полночь у ёлки | часы бьют полночь, Мышиный король несёт Кракатук |
+
+Формат для WebGL: **MP4 H.264, 1280×720, 24–30 fps, до ~5 МБ каждый**, без звука или со звуком AAC. Класть в `Krakatuk/Assets/StreamingAssets/Video/` (в WebGL видео играет по URL, не из Resources).

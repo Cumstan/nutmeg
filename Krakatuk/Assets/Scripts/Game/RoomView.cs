@@ -23,22 +23,35 @@ namespace Krakatuk
         readonly List<SpriteRenderer> bulbs = new();
         readonly List<Transform> snow = new();
         readonly List<SpriteRenderer> flames = new();
-        Transform pendulum, hand;
-        SpriteRenderer star, fireArt;
+        Transform pendulum, hand, minuteHand;
+        SpriteRenderer star, fireGlow, floorGlow;
+        readonly List<(SpriteRenderer sr, Vector3 scale, float phase)> fireLayers = new();
+        readonly List<(SpriteRenderer sr, float seed)> embers = new();
         readonly List<SpriteRenderer> garlandArt = new();
-        Vector3 fireBase;
 
         public RoomView(Transform parent)
         {
             root = new GameObject("Room").transform;
             root.SetParent(parent, false);
 
-            var bg = Pic(root, "room_bg", 12f, new Vector2(0f, 0f), -21);
-            if (bg != null) bg.transform.localScale *= 1.6f;   // generous: covers the zoomed-out shop view too
+            // Painted wall: the floor line of room_bg (91% down the picture) sits on the skirting at y −3.6.
+            // Three copies, the outer two mirrored, so the seams match and the zoomed-out shop view is covered.
+            const float BgHeight = 14f, FloorLine = 0.905f, SkirtingY = -3.6f;
+            var bg = Pic(root, "room_bg", BgHeight, new Vector2(0f, SkirtingY + BgHeight * (FloorLine - 0.5f)), -21);
+            if (bg != null)
+            {
+                float w = bg.bounds.size.x;
+                foreach (float dx in new[] { -w, w })
+                {
+                    var side = Pic(root, "room_bg", BgHeight, new Vector2(dx, bg.transform.localPosition.y), -21);
+                    side.flipX = true;
+                }
+            }
             Shapes.Rect("Wall", root, Wall, new Vector2(40f, 20f), new Vector2(0f, 3f), -20).enabled = bg == null;
             for (int i = -10; i <= 10; i++)
                 Shapes.Rect("Stripe", root, WallStripe, new Vector2(0.35f, 20f), new Vector2(i * 1.6f, 3f), -19).enabled = bg == null;
-            Shapes.Rect("Floor", root, Floor, new Vector2(40f, 4f), new Vector2(0f, -5.6f), -18).enabled = bg == null;
+            // The floor strip stays under the picture: it fills below the painted floor in the shop view.
+            Shapes.Rect("Floor", root, bg != null ? new Color(0.2f, 0.11f, 0.07f) : Floor, new Vector2(80f, 8f), new Vector2(0f, -7.6f), bg != null ? -22 : -18);
             Shapes.Rect("Skirting", root, Trim, new Vector2(40f, 0.25f), new Vector2(0f, -3.6f), -17).enabled = bg == null;
 
             items["garland"] = Garland();
@@ -81,11 +94,11 @@ namespace Krakatuk
                 float k = 0.85f + 0.15f * Mathf.Sin(t * 2.5f);
                 sr.color = new Color(k, k, k);
             }
-            if (fireArt != null)
-                fireArt.transform.localScale = new Vector3(fireBase.x * (1f + 0.04f * Mathf.Sin(t * 13f)),
-                                                           fireBase.y * (0.9f + 0.12f * Mathf.Sin(t * 9f) * Mathf.Sin(t * 5.3f)), 1f);
+            TickFire(t);
             if (pendulum != null) pendulum.localRotation = Quaternion.Euler(0f, 0f, 18f * Mathf.Sin(t * 3.2f));
-            if (hand != null) hand.localRotation = Quaternion.Euler(0f, 0f, -t * 6f);
+            // Clock runs 60× fast: the minute hand goes round once a minute, the hour hand once in 12.
+            if (minuteHand != null) minuteHand.localRotation = Quaternion.Euler(0f, 0f, -t * 6f);
+            if (hand != null) hand.localRotation = Quaternion.Euler(0f, 0f, minuteHand != null ? -t * 0.5f - 60f : -t * 6f);
             if (star != null) star.transform.localRotation = Quaternion.Euler(0f, 0f, 5f * Mathf.Sin(t * 2f));
         }
 
@@ -103,22 +116,23 @@ namespace Krakatuk
             return sr;
         }
 
-        Transform Group(string name, Vector2 pos)
+        Transform Group(string name, Vector2 pos, float scale = 1f)
         {
             var t = new GameObject(name).transform;
             t.SetParent(root, false);
             t.localPosition = pos;
+            t.localScale = new Vector3(scale, scale, 1f);
             return t;
         }
 
         GameObject Garland()
         {
             var g = Group("Garland", new Vector2(0f, 4.6f));
-            var art = Pic(g, "room_garland", 1.6f, new Vector2(-6f, -0.4f), -12);
+            var art = Pic(g, "room_garland", 2.0f, new Vector2(-6.4f, -0.5f), -12);
             if (art != null)
             {
-                Pic(g, "room_garland", 1.6f, new Vector2(0f, -0.4f), -12);
-                Pic(g, "room_garland", 1.6f, new Vector2(6f, -0.4f), -12);
+                Pic(g, "room_garland", 2.0f, new Vector2(0f, -0.5f), -12);
+                Pic(g, "room_garland", 2.0f, new Vector2(6.4f, -0.5f), -12);
                 foreach (var sr in g.GetComponentsInChildren<SpriteRenderer>()) garlandArt.Add(sr);
                 return g.gameObject;
             }
@@ -135,7 +149,7 @@ namespace Krakatuk
         GameObject Rug()
         {
             var g = Group("Rug", new Vector2(0f, -4.5f));
-            if (Pic(g, "room_rug", 2.4f, Vector2.zero, -16) != null) return g.gameObject;
+            if (Pic(g, "room_rug", 3.0f, new Vector2(0f, -0.2f), -16) != null) return g.gameObject;
             var rim = Shapes.Disc("RugRim", g, Ui.Gold, 1f, Vector2.zero, -16);
             rim.transform.localScale = new Vector3(9.4f, 1.5f, 1f);
             var body = Shapes.Disc("RugBody", g, new Color(0.55f, 0.1f, 0.13f), 1f, Vector2.zero, -15);
@@ -147,8 +161,8 @@ namespace Krakatuk
 
         GameObject Window()
         {
-            var g = Group("Window", new Vector2(-7.2f, 1.9f));
-            if (Pic(g, "room_window", 3.4f, Vector2.zero, -16) != null)
+            var g = Group("Window", new Vector2(-7.5f, 1.5f));
+            if (Pic(g, "room_window", 4.5f, Vector2.zero, -16) != null)
             {
                 return g.gameObject;
             }
@@ -169,8 +183,8 @@ namespace Krakatuk
 
         GameObject Gifts()
         {
-            var g = Group("Gifts", new Vector2(1.9f, -4.3f));
-            if (Pic(g, "room_gifts", 1.9f, new Vector2(0f, 0.35f), -11) != null) return g.gameObject;
+            var g = Group("Gifts", new Vector2(2.5f, -4.3f));
+            if (Pic(g, "room_gifts", 2.5f, new Vector2(0f, 0.65f), -11) != null) return g.gameObject;
             Box(g, new Vector2(-0.6f, 0f), new Vector2(0.9f, 0.8f), new Color(0.2f, 0.5f, 0.85f));
             Box(g, new Vector2(0.35f, -0.1f), new Vector2(0.7f, 0.6f), new Color(0.85f, 0.2f, 0.25f));
             Box(g, new Vector2(-0.15f, 0.65f), new Vector2(0.55f, 0.5f), new Color(0.3f, 0.7f, 0.35f));
@@ -184,9 +198,19 @@ namespace Krakatuk
             Shapes.Rect("RibbonH", g, Ui.Gold, new Vector2(size.x, 0.1f), pos, -10);
         }
 
+        /// <summary>A clock hand pivoting at the face centre, pointing up at rotation 0.</summary>
+        static Transform HandAt(Transform parent, Vector2 centre, Color color, float width, float length)
+        {
+            var pivot = new GameObject("HandPivot").transform;
+            pivot.SetParent(parent, false);
+            pivot.localPosition = centre;
+            Shapes.Rect("Hand", pivot, color, new Vector2(width, length), new Vector2(0f, length / 2f - 0.03f), -14);
+            return pivot;
+        }
+
         GameObject Clock()
         {
-            var g = Group("Clock", new Vector2(7.2f, 3.0f));
+            var g = Group("Clock", new Vector2(7.4f, 2.75f), 1.15f);
             if (Pic(g, "room_clock", 4.2f, new Vector2(0f, -1.1f), -16) != null)
             {
                 var pivot = new GameObject("Pendulum").transform;
@@ -194,14 +218,24 @@ namespace Krakatuk
                 pivot.localPosition = new Vector3(0f, -1.15f, 0f);
                 var rod = Pic(pivot, "room_clock_pendulum", 1.15f, new Vector2(0f, -0.55f), -15);
                 if (rod != null) pendulum = pivot;
-                // Hands on the painted face (the art has none).
-                var artHands = new GameObject("HandPivot").transform;
-                artHands.SetParent(g, false);
-                artHands.localPosition = new Vector3(0f, -0.27f, 0f);
-                Shapes.Rect("Hand", artHands, new Color(0.15f, 0.08f, 0.05f), new Vector2(0.05f, 0.32f), new Vector2(0f, 0.14f), -14);
-                Shapes.Rect("Hour", artHands, new Color(0.15f, 0.08f, 0.05f), new Vector2(0.07f, 0.2f), new Vector2(0.08f, 0.04f), -14)
-                      .transform.localRotation = Quaternion.Euler(0f, 0f, -70f);
-                hand = artHands;
+                // The painted face has garbled numerals: cover it with a clean face drawn in code.
+                // Face centre in room_clock.png: (199, 385) px of 400×1024, radius ≈ 110 px.
+                const float px = 4.2f / 1024f;
+                var face = new Vector2(0f, -1.1f + (512f - 385f) * px);
+                Shapes.Disc("CleanFace", g, new Color(0.96f, 0.92f, 0.82f), 2f * 108f * px, face, -15);
+                var ink = new Color(0.2f, 0.1f, 0.06f);
+                for (int i = 0; i < 12; i++)
+                {
+                    var tick = new GameObject("Tick" + i).transform;
+                    tick.SetParent(g, false);
+                    tick.localPosition = face;
+                    tick.localRotation = Quaternion.Euler(0f, 0f, -30f * i);
+                    bool major = i % 3 == 0;
+                    Shapes.Rect("Mark", tick, ink, new Vector2(major ? 0.05f : 0.03f, major ? 0.1f : 0.06f), new Vector2(0f, 0.36f), -14);
+                }
+                minuteHand = HandAt(g, face, ink, 0.035f, 0.33f);
+                hand = HandAt(g, face, ink, 0.06f, 0.22f);
+                Shapes.Disc("Cap", g, Ui.Gold, 0.09f, face, -13);
                 return g.gameObject;
             }
             Shapes.Rect("Case", g, Trim, new Vector2(1.3f, 3.2f), new Vector2(0f, -0.9f), -16);
@@ -222,13 +256,75 @@ namespace Krakatuk
             return g.gameObject;
         }
 
+        /// <summary>Three flame layers swaying around their base, wall and floor glow, rising embers.</summary>
+        void MakeFire(Transform g)
+        {
+            var pivot = new GameObject("FirePivot").transform;
+            pivot.SetParent(g, false);
+            pivot.localPosition = new Vector3(0f, -1.02f, 0f);   // bottom of the flames, on the logs
+
+            fireGlow = Shapes.Disc("WallGlow", g, new Color(1f, 0.55f, 0.2f, 0.22f), 2.6f, new Vector2(0f, -0.45f), -15);
+            floorGlow = Shapes.Disc("FloorGlow", g, new Color(1f, 0.6f, 0.25f, 0.2f), 1f, new Vector2(0f, -1.5f), -15);
+            floorGlow.transform.localScale = new Vector3(4.2f, 0.7f, 1f);
+
+            var layers = new (float h, float y, Color c, int order, float phase)[]
+            {
+                (1.2f, 0.6f, new Color(1f, 0.45f, 0.2f, 0.8f), -14, 0f),
+                (1.0f, 0.5f, Color.white, -13, 1.7f),
+                (0.6f, 0.3f, new Color(1f, 0.95f, 0.7f, 0.9f), -12, 3.1f),
+            };
+            foreach (var (h, y, c, order, phase) in layers)
+            {
+                var sr = Pic(pivot, "room_fire", h, new Vector2(0f, y), order);
+                if (sr == null) continue;
+                sr.color = c;
+                // Re-parent under a per-layer pivot so the flame sways and stretches from its base.
+                var lp = new GameObject("Layer").transform;
+                lp.SetParent(pivot, false);
+                sr.transform.SetParent(lp, true);
+                fireLayers.Add((sr, lp.localScale, phase));
+            }
+            for (int i = 0; i < 14; i++)
+            {
+                var e = Shapes.Disc("Ember" + i, pivot, new Color(1f, 0.7f, 0.3f), 0.06f + 0.03f * (i % 3), Vector2.zero, -12);
+                embers.Add((e, i * 0.618f % 1f));
+            }
+        }
+
+        void TickFire(float t)
+        {
+            float heat = Mathf.PerlinNoise(t * 2.3f, 0.3f);
+            foreach (var (sr, scale, phase) in fireLayers)
+            {
+                var lp = sr.transform.parent;
+                float n = Mathf.PerlinNoise(t * 3.1f + phase, phase);
+                lp.localScale = new Vector3(scale.x * (0.94f + 0.12f * Mathf.PerlinNoise(t * 4f, phase + 5f)),
+                                            scale.y * (0.78f + 0.4f * n), 1f);
+                lp.localRotation = Quaternion.Euler(0f, 0f, 5f * (Mathf.PerlinNoise(t * 1.7f, phase + 9f) - 0.5f) * 2f);
+            }
+            if (fireGlow != null)
+            {
+                fireGlow.color = new Color(1f, 0.55f, 0.2f, 0.12f + 0.16f * heat);
+                fireGlow.transform.localScale = Vector3.one * (2.4f + 0.5f * heat);
+                floorGlow.color = new Color(1f, 0.6f, 0.25f, 0.1f + 0.14f * heat);
+            }
+            foreach (var (e, seed) in embers)
+            {
+                float life = (t * (0.35f + 0.25f * seed) + seed) % 1f;
+                float x = (seed - 0.5f) * 0.9f + Mathf.Sin(t * 2.2f + seed * 20f) * 0.18f * life;
+                e.transform.localPosition = new Vector3(x, 0.1f + life * 1.5f, 0f);
+                var c = e.color;
+                c.a = (1f - life) * (0.5f + 0.5f * Mathf.PerlinNoise(t * 8f, seed * 30f));
+                e.color = c;
+            }
+        }
+
         GameObject Fireplace()
         {
-            var g = Group("Fireplace", new Vector2(7.2f, -3f));
+            var g = Group("Fireplace", new Vector2(7.5f, -2.7f), 1.22f);
             if (Pic(g, "room_fireplace", 2.9f, new Vector2(0f, 0.1f), -16) != null)
             {
-                var fire = Pic(g, "room_fire", 1.0f, new Vector2(0f, -0.55f), -15);
-                if (fire != null) { fireArt = fire; fireBase = fire.transform.localScale; }
+                MakeFire(g);
                 return g.gameObject;
             }
             Shapes.Rect("Mantel", g, new Color(0.55f, 0.5f, 0.48f), new Vector2(2.8f, 0.3f), new Vector2(0f, 1.15f), -16);
@@ -244,8 +340,8 @@ namespace Krakatuk
 
         GameObject Tree()
         {
-            var g = Group("Tree", new Vector2(0f, -2.2f));
-            if (Pic(g, "room_tree", 4.6f, new Vector2(0f, -0.1f), -15) != null) return g.gameObject;
+            var g = Group("Tree", new Vector2(0f, -1.7f));
+            if (Pic(g, "room_tree", 5.6f, new Vector2(0f, -0.1f), -15) != null) return g.gameObject;
             Shapes.Rect("Trunk", g, new Color(0.35f, 0.2f, 0.1f), new Vector2(0.4f, 0.6f), new Vector2(0f, -1.9f), -16);
             var green = new Color(0.12f, 0.4f, 0.2f);
             Shapes.Tri("Low", g, green, new Vector2(2.8f, 1.8f), new Vector2(0f, -0.9f), -15);
@@ -261,8 +357,8 @@ namespace Krakatuk
 
         GameObject Star()
         {
-            var g = Group("Star", new Vector2(0f, -0.45f));
-            var starArt = Pic(g, "room_star", 0.9f, new Vector2(0f, 0.55f), -11);
+            var g = Group("Star", new Vector2(0f, 0.5f));
+            var starArt = Pic(g, "room_star", 1.1f, new Vector2(0f, 0.55f), -11);
             if (starArt != null) { star = starArt; return g.gameObject; }
             star = Shapes.Tri("StarUp", g, Ui.Gold, new Vector2(0.7f, 0.6f), Vector2.zero, -11);
             var down = Shapes.Tri("StarDown", star.transform, Ui.Gold, new Vector2(1f, 1f), new Vector2(0f, -0.25f), -11);
