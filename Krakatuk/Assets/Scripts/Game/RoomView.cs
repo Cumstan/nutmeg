@@ -34,10 +34,11 @@ namespace Krakatuk
             root = new GameObject("Room").transform;
             root.SetParent(parent, false);
 
-            // Painted wall: the floor line of room_bg (91% down the picture) sits on the skirting at y −3.6.
+            // Painted wall: the bottom edge of room_bg (painted floor) sits on the screen bottom, y = −5.
+            // The camera keeps that bottom edge in place when it zooms out (GameController, room view).
             // Three copies, the outer two mirrored, so the seams match and the zoomed-out shop view is covered.
-            const float BgHeight = 14f, FloorLine = 0.905f, SkirtingY = -3.6f;
-            var bg = Pic(root, "room_bg", BgHeight, new Vector2(0f, SkirtingY + BgHeight * (FloorLine - 0.5f)), -21);
+            const float BgHeight = 14f;
+            var bg = Pic(root, "room_bg", BgHeight, new Vector2(0f, FloorBottom + BgHeight / 2f), -21);
             if (bg != null)
             {
                 float w = bg.bounds.size.x;
@@ -48,6 +49,8 @@ namespace Krakatuk
                 }
             }
             Shapes.Rect("Wall", root, Wall, new Vector2(40f, 20f), new Vector2(0f, 3f), -20).enabled = bg == null;
+            // Ceiling colour above the picture, for tall (4:3, portrait) shop views.
+            Shapes.Rect("Ceiling", root, new Color(0.57f, 0.45f, 0.34f), new Vector2(80f, 10f), new Vector2(0f, FloorBottom + BgHeight + 4.9f), -22).enabled = bg != null;
             for (int i = -10; i <= 10; i++)
                 Shapes.Rect("Stripe", root, WallStripe, new Vector2(0.35f, 20f), new Vector2(i * 1.6f, 3f), -19).enabled = bg == null;
             // The floor strip stays under the picture: it fills below the painted floor in the shop view.
@@ -116,12 +119,17 @@ namespace Krakatuk
             return sr;
         }
 
+        /// <summary>World y of the screen bottom at the default zoom; the painted floor ends here.</summary>
+        public const float FloorBottom = -5f;
+        // Items are pulled toward the centre and enlarged so the room reads as one cosy corner.
+        const float Spread = 0.8f, Grow = 1.12f;
+
         Transform Group(string name, Vector2 pos, float scale = 1f)
         {
             var t = new GameObject(name).transform;
             t.SetParent(root, false);
-            t.localPosition = pos;
-            t.localScale = new Vector3(scale, scale, 1f);
+            t.localPosition = new Vector2(pos.x * Spread, pos.y);
+            t.localScale = new Vector3(scale * Grow, scale * Grow, 1f);
             return t;
         }
 
@@ -148,7 +156,7 @@ namespace Krakatuk
 
         GameObject Rug()
         {
-            var g = Group("Rug", new Vector2(0f, -4.5f));
+            var g = Group("Rug", new Vector2(0f, -4.15f));
             if (Pic(g, "room_rug", 3.0f, new Vector2(0f, -0.2f), -16) != null) return g.gameObject;
             var rim = Shapes.Disc("RugRim", g, Ui.Gold, 1f, Vector2.zero, -16);
             rim.transform.localScale = new Vector3(9.4f, 1.5f, 1f);
@@ -183,7 +191,7 @@ namespace Krakatuk
 
         GameObject Gifts()
         {
-            var g = Group("Gifts", new Vector2(2.5f, -4.3f));
+            var g = Group("Gifts", new Vector2(2.5f, -3.95f));
             if (Pic(g, "room_gifts", 2.5f, new Vector2(0f, 0.65f), -11) != null) return g.gameObject;
             Box(g, new Vector2(-0.6f, 0f), new Vector2(0.9f, 0.8f), new Color(0.2f, 0.5f, 0.85f));
             Box(g, new Vector2(0.35f, -0.1f), new Vector2(0.7f, 0.6f), new Color(0.85f, 0.2f, 0.25f));
@@ -210,7 +218,7 @@ namespace Krakatuk
 
         GameObject Clock()
         {
-            var g = Group("Clock", new Vector2(7.4f, 2.75f), 1.15f);
+            var g = Group("Clock", new Vector2(6.8f, 2.75f), 1.15f);
             if (Pic(g, "room_clock", 4.2f, new Vector2(0f, -1.1f), -16) != null)
             {
                 var pivot = new GameObject("Pendulum").transform;
@@ -321,7 +329,7 @@ namespace Krakatuk
 
         GameObject Fireplace()
         {
-            var g = Group("Fireplace", new Vector2(7.5f, -2.7f), 1.22f);
+            var g = Group("Fireplace", new Vector2(6.9f, -2.7f), 1.22f);
             if (Pic(g, "room_fireplace", 2.9f, new Vector2(0f, 0.1f), -16) != null)
             {
                 MakeFire(g);

@@ -98,6 +98,7 @@ namespace Krakatuk
             ClearMini();
             screenFit.RequireHalfWidth(0f);
             juice.SetCameraX(0f);
+            juice.SetCameraY(0f);
             stage.SetVisible(false);
             hud.Show(false);
             result.Hide();
@@ -129,9 +130,11 @@ namespace Krakatuk
             screenFit.RequireHalfWidth(RoomHalfWidth / 0.6f);
             screenFit.Update();
             juice.SetCameraX(-0.4f * screenFit.HalfWidth);
+            // Zoomed out, but the floor stays on the screen bottom: no empty strip under it.
+            juice.SetCameraY(cam.orthographicSize + RoomView.FloorBottom);
         }
 
-        const float RoomHalfWidth = 8.8f;
+        const float RoomHalfWidth = 7.9f;
 
         void OnBuy(string id)
         {
@@ -160,6 +163,7 @@ namespace Krakatuk
             tutorialHolding = false;
 
             juice.SetCameraX(0f);
+            juice.SetCameraY(0f);
             screenFit.RequireHalfWidth(level.Lanes == 2 ? StageView.TwoLaneHalfWidth : 0f);
             title.Show(false);
             result.Hide();
@@ -218,6 +222,7 @@ namespace Krakatuk
                     jump |= kb.spaceKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame || kb.wKey.wasPressedThisFrame;
                     held |= kb.spaceKey.isPressed || kb.upArrowKey.isPressed || kb.wKey.isPressed;
                 }
+                session.AddTime(Time.deltaTime);
                 OnRunEvent(run.Tick(Time.deltaTime, Mathf.Clamp(move, -1f, 1f), jump, held));
             }
             if (run != null) runView.Render(run, screenFit.HalfWidth);

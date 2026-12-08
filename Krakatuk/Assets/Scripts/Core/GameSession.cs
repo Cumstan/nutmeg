@@ -205,6 +205,9 @@ namespace Krakatuk.Core
             return advance ? Finish(lane, result) : result;
         }
 
+        /// <summary>Clock for stages that do not tick the waves (the platformer).</summary>
+        public void AddTime(float dt) { if (!IsOver) Elapsed += dt; }
+
         /// <summary>Win from outside the waves (the platformer level reaching its flag).</summary>
         public void ForceWin()
         {

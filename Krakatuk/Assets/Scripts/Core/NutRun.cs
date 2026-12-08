@@ -40,13 +40,13 @@ namespace Krakatuk.Core
     {
         public const float HeroSize = 0.9f;
         public const float RunSpeed = 6.5f, Accel = 40f, JumpSpeed = 13f, Gravity = 34f, FallGravityScale = 1.6f;
-        public const float CoyoteTime = 0.1f, JumpBuffer = 0.12f, HurtTime = 1.2f, StompBounce = 10f;
+        public const float CoyoteTime = 0.1f, JumpBuffer = 0.12f, HurtTime = 1.2f, StompBounce = 10f, RespawnStun = 0.6f;
         public const int StompPoints = 100, KernelPoints = 25;
 
         readonly List<Box> solids = new();
         readonly List<Walker> walkers = new();
         readonly List<Kernel> kernels = new();
-        float coyote, buffer, hurt;
+        float coyote, buffer, hurt, stun;
         float checkpointX;
 
         public NutRun(int level, Random rng)
@@ -75,39 +75,91 @@ namespace Krakatuk.Core
         public IReadOnlyList<Kernel> Kernels => kernels;
         public Box Hero => new(X - HeroSize / 2f, Y, HeroSize, HeroSize);
 
-        /// <summary>Ground with gaps, floating shelves, walkers on the ground and kernels to collect.</summary>
+        /// <summary>
+        /// Hand-shaped sections in a teaching order, then shuffled: flat run, coin arc over a gap,
+        /// a walker, a shelf, stairs, a double patrol. Level number adds sections and widens gaps.
+        /// </summary>
         void Build(int level, Random rng)
         {
             float x = -6f;
-            int segments = 6 + level;
-            solids.Add(new Box(x, -4f, 14f, 4f));             // safe start
-            x += 14f;
-            for (int i = 0; i < segments; i++)
+            solids.Add(new Box(x, -4f, 16f, 4f));              // safe start
+            x += 16f;
+            var order = new List<int> { 0, 1, 2, 3, 4, 5 };
+            int count = 8 + level;
+            for (int i = 0; i < count; i++)
             {
-                float gap = 1.6f + (float)rng.NextDouble() * (0.6f + 0.35f * level);
+                int kind = i < order.Count ? order[i] : 1 + rng.Next(order.Count - 1);
+                float gap = 1.7f + (float)rng.NextDouble() * (0.5f + 0.25f * level) + (i < 3 ? 0f : 0.3f);
                 x += gap;
-                float len = 6f + (float)rng.NextDouble() * 5f;
-                solids.Add(new Box(x, -4f, len, 4f));
-                // A walker patrols most segments (not the very first after the start).
-                if (i > 0 || level > 1)
-                {
-                    walkers.Add(new Walker { X = x + len * 0.6f, Y = 0f, Min = x + 0.6f, Max = x + len - 0.6f });
-                }
-                // A shelf above every other segment, with kernels on it.
-                if (i % 2 == 1)
-                {
-                    float sx = x + 1f, sy = 1.7f + (float)rng.NextDouble() * 0.6f, sw = Math.Min(3.5f, len - 2f);
-                    solids.Add(new Box(sx, sy - 0.4f, sw, 0.4f));
-                    for (int k = 0; k < 3; k++) kernels.Add(new Kernel { X = sx + 0.6f + k * (sw - 1.2f) / 2f, Y = sy + 0.6f });
-                }
-                else
-                {
-                    kernels.Add(new Kernel { X = x - gap / 2f, Y = 2.2f });   // floats over the gap: reward the jump
-                }
-                x += len;
+                x = Section(kind, x, gap, rng);
             }
-            solids.Add(new Box(x + 1.8f, -4f, 14f, 4f));       // finish runway
-            GoalX = x + 6f;
+            solids.Add(new Box(x + 1.8f, -4f, 16f, 4f));       // finish runway
+            GoalX = x + 7f;
+        }
+
+        /// <returns>x at the end of the section.</returns>
+        float Section(int kind, float x, float gap, Random rng)
+        {
+            switch (kind)
+            {
+                case 0:   // flat run with a coin line: get the feel of jumping
+                {
+                    float len = 8f;
+                    solids.Add(new Box(x, -4f, len, 4f));
+                    for (int k = 0; k < 4; k++) kernels.Add(new Kernel { X = x + 2f + k * 1.2f, Y = 0.7f });
+                    return x + len;
+                }
+                case 1:   // coin arc over the gap before this ground
+                {
+                    float len = 6f + (float)rng.NextDouble() * 2f;
+                    solids.Add(new Box(x, -4f, len, 4f));
+                    for (int k = 0; k < 5; k++)
+                    {
+                        float t = k / 4f;
+                        kernels.Add(new Kernel { X = x - gap - 0.6f + t * (gap + 1.2f), Y = 1.2f + 1.3f * (1f - (2f * t - 1f) * (2f * t - 1f)) });
+                    }
+                    walkers.Add(new Walker { X = x + len * 0.65f, Y = 0f, Min = x + 1.5f, Max = x + len - 0.6f });
+                    return x + len;
+                }
+                case 2:   // one walker on a long floor
+                {
+                    float len = 9f + (float)rng.NextDouble() * 2f;
+                    solids.Add(new Box(x, -4f, len, 4f));
+                    walkers.Add(new Walker { X = x + len * 0.6f, Y = 0f, Min = x + 0.8f, Max = x + len - 0.8f });
+                    kernels.Add(new Kernel { X = x + len * 0.6f, Y = 2.6f });   // reward for the stomp bounce
+                    return x + len;
+                }
+                case 3:   // shelf above the floor, coins on top, a walker underneath
+                {
+                    float len = 10f;
+                    solids.Add(new Box(x, -4f, len, 4f));
+                    float sx = x + 2.5f, sy = 1.9f + (float)rng.NextDouble() * 0.4f, sw = 4f;
+                    solids.Add(new Box(sx, sy - 0.4f, sw, 0.4f));
+                    for (int k = 0; k < 3; k++) kernels.Add(new Kernel { X = sx + 0.8f + k * 1.2f, Y = sy + 0.6f });
+                    walkers.Add(new Walker { X = x + len * 0.5f, Y = 0f, Min = x + 0.8f, Max = x + len - 0.8f });
+                    return x + len;
+                }
+                case 4:   // stairs up, a gap, and down to the floor
+                {
+                    solids.Add(new Box(x, -4f, 2.4f, 4.9f));
+                    solids.Add(new Box(x + 2.4f, -4f, 2.4f, 5.8f));
+                    kernels.Add(new Kernel { X = x + 3.6f, Y = 2.5f });
+                    float x2 = x + 4.8f + 2.2f;
+                    for (int k = 0; k < 3; k++) kernels.Add(new Kernel { X = x + 5.3f + k * 0.8f, Y = 3.2f - k * 0.2f });
+                    solids.Add(new Box(x2, -4f, 7f, 4f));
+                    walkers.Add(new Walker { X = x2 + 5f, Y = 0f, Min = x2 + 2f, Max = x2 + 6.4f });
+                    return x2 + 7f;
+                }
+                default:  // double patrol: two walkers on one floor, different paces
+                {
+                    float len = 12f;
+                    solids.Add(new Box(x, -4f, len, 4f));
+                    walkers.Add(new Walker { X = x + 3.5f, Y = 0f, Min = x + 1f, Max = x + 5.5f });
+                    walkers.Add(new Walker { X = x + 9f, Y = 0f, Min = x + 6.5f, Max = x + len - 0.8f, Dir = 1f });
+                    kernels.Add(new Kernel { X = x + 6f, Y = 1.4f });
+                    return x + len;
+                }
+            }
         }
 
         /// <param name="move">−1 left, 0 none, +1 right.</param>
@@ -115,15 +167,37 @@ namespace Krakatuk.Core
         /// <param name="jumpHeld">Jump still held (short tap = short hop).</param>
         public RunEvent Tick(float dt, float move, bool jumpPressed, bool jumpHeld)
         {
+            // Fixed substeps: a long frame (tab hiccup, slow phone) must not tunnel the nut through a floor.
+            const float MaxStep = 1f / 120f;
+            var result = RunEvent.None;
+            int steps = Math.Max(1, (int)Math.Ceiling(Math.Min(dt, 0.25f) / MaxStep));
+            float step = Math.Min(dt, 0.25f) / steps;
+            for (int i = 0; i < steps && !IsDone; i++)
+            {
+                var ev = Step(step, move, jumpPressed && i == 0, jumpHeld);
+                if (Priority(ev) > Priority(result)) result = ev;
+            }
+            return result;
+        }
+
+        static int Priority(RunEvent ev) => ev switch
+        {
+            RunEvent.Finished => 5, RunEvent.Fell => 4, RunEvent.Hurt => 3, RunEvent.Stomp => 2, RunEvent.Kernel => 1, _ => 0,
+        };
+
+        RunEvent Step(float dt, float move, bool jumpPressed, bool jumpHeld)
+        {
             if (IsDone) return RunEvent.None;
             var ev = RunEvent.None;
             hurt = Math.Max(0f, hurt - dt);
+            // Just respawned: stand still a moment so a held key does not run straight back into the pit.
+            if (stun > 0f) { stun -= dt; move = 0f; jumpPressed = false; }
 
             // Horizontal: accelerate toward the target speed.
             float target = Math.Clamp(move, -1f, 1f) * RunSpeed;
             float dv = target - VX;
-            float step = Accel * dt;
-            VX += Math.Clamp(dv, -step, step);
+            float accel = Accel * dt;
+            VX += Math.Clamp(dv, -accel, accel);
 
             // Jump with coyote time and input buffer.
             coyote = OnGround ? CoyoteTime : coyote - dt;
@@ -180,9 +254,10 @@ namespace Krakatuk.Core
             {
                 Hits++;
                 X = checkpointX;
-                Y = 0.5f;
+                Y = RespawnY();
                 VX = VY = 0f;
                 hurt = HurtTime;
+                stun = RespawnStun;
                 return RunEvent.Fell;
             }
             if (X >= GoalX)
@@ -198,9 +273,16 @@ namespace Krakatuk.Core
         float SafeX()
         {
             foreach (var s in solids)
-                if (s.Top <= 0.01f && X >= s.X && X <= s.Right)
-                    return Math.Clamp(X, s.X + 1f, s.Right - 1f);
+                if (s.H >= 3.9f && X >= s.X && X <= s.Right && Math.Abs(s.Top - Y) < 0.05f)
+                    return Math.Min(s.X < 0f ? 1.5f : s.X + 1.2f, s.Right - 1f);   // start of this floor: room for a run-up
             return checkpointX;
+        }
+
+        float RespawnY()
+        {
+            foreach (var s in solids)
+                if (s.H >= 3.9f && checkpointX >= s.X && checkpointX <= s.Right) return s.Top + 0.5f;
+            return 0.5f;
         }
 
         void MoveX(float dx)

@@ -20,7 +20,7 @@ namespace Krakatuk
         static readonly Color TrailOn = new(0.78f, 0.15f, 0.16f);
 
         // Marker centres on the map sheet, left to right, winding up and down.
-        static readonly Vector2[] Spots = { new(-600f, -170f), new(-200f, 140f), new(200f, -150f), new(600f, 150f) };
+        static readonly Vector2[] Spots = { new(-690f, -230f), new(-230f, 120f), new(230f, -200f), new(690f, 150f) };
         static readonly string[] Emblems = { "nut_hazel", "mini_mouse", "nut_walnut", "room_tree" };
 
         readonly GameObject root, preview;
@@ -55,13 +55,12 @@ namespace Krakatuk
             starOff = Art.Get("ui_star_empty");
             var mid = new Vector2(0.5f, 0.5f);
 
-            var panel = Ui.Panel("Map", parent, new Color(0.12f, 0.04f, 0.05f, 0.97f));
+            // Full screen: the whole screen is the map paper, framed by a gold rule and a dark vignette.
+            var panel = Ui.Panel("Map", parent, Ui.Paper);
             root = panel.gameObject;
-            UiSnow.Create(panel, 40, 0.35f);
-
-            var sheetFill = Ui.Box("Sheet", panel, new Vector2(0f, -30f), new Vector2(1640f, 820f), Ui.Paper, Ui.Gold, 10f);
-            var sheet = sheetFill.transform;
-            var ribbon = Ui.Box("Ribbon", panel, new Vector2(0f, 400f), new Vector2(620f, 116f), Ui.Red, Ui.Gold, 6f);
+            var sheet = panel;
+            Decorate(sheet);
+            var ribbon = Ui.Box("Ribbon", panel, new Vector2(0f, 452f), new Vector2(620f, 116f), Ui.Red, Ui.Gold, 6f);
             header = Ui.Title("Header", ribbon.transform, 62, Ui.Cream, TextAnchor.MiddleCenter, mid, new Vector2(0f, 4f), new Vector2(590f, 106f));
 
             // Trails first, so the markers sit on top of them.
@@ -108,7 +107,8 @@ namespace Krakatuk
                 markers.Add(m);
             }
 
-            Ui.Button("Back", panel, new Vector2(-720f, 400f), new Vector2(300f, 86f), out back, Close, primary: false);
+            Ui.Button("Back", panel, new Vector2(-760f, 452f), new Vector2(280f, 86f), out back, Close, primary: false);
+            UiSnow.Create(panel, 36, 0.5f);
 
             // ---- Preview card.
             var pv = Ui.Panel("Preview", panel, new Color(0.03f, 0.01f, 0.02f, 0.7f));
@@ -145,6 +145,75 @@ namespace Krakatuk
             anim.Init(this);
             root.SetActive(false);
             Loc.Changed += Refresh;
+        }
+
+        /// <summary>
+        /// The paper's look: inner gold rule, dark edges, a garland along the top, faint stamps of
+        /// the story's things (nuts, gifts, the mouse, the soldier) in the empty corners, and a compass.
+        /// </summary>
+        static void Decorate(RectTransform sheet)
+        {
+            var edge = new Color(0.35f, 0.18f, 0.1f, 0.22f);
+            foreach (var (pos, size) in new[]
+                     {
+                         (new Vector2(0f, 525f), new Vector2(1920f, 40f)), (new Vector2(0f, -525f), new Vector2(1920f, 40f)),
+                         (new Vector2(-945f, 0f), new Vector2(40f, 1080f)), (new Vector2(945f, 0f), new Vector2(40f, 1080f)),
+                     })
+                Ui.RoundedImage("Edge", sheet, pos, size, edge).raycastTarget = false;
+            foreach (var (pos, size) in new[]
+                     {
+                         (new Vector2(0f, 500f), new Vector2(1840f, 4f)), (new Vector2(0f, -500f), new Vector2(1840f, 4f)),
+                         (new Vector2(-920f, 0f), new Vector2(4f, 1000f)), (new Vector2(920f, 0f), new Vector2(4f, 1000f)),
+                     })
+            {
+                var line = Ui.Icon("Line", sheet, Shapes.Square, pos, 1f);
+                line.preserveAspect = false;
+                line.rectTransform.sizeDelta = size;
+            }
+            foreach (Transform line in sheet)
+                if (line.name == "Line") line.GetComponent<Image>().color = new Color(0.78f, 0.58f, 0.22f, 0.8f);
+
+            if (Art.Get("room_garland") is { } garland)
+            {
+                var g = Ui.Icon("Garland", sheet, garland, new Vector2(0f, 470f), 200f);
+                g.preserveAspect = false;
+                g.rectTransform.sizeDelta = new Vector2(1920f, 190f);
+                g.color = new Color(1f, 1f, 1f, 0.9f);
+            }
+
+            // Faint sepia stamps in the empty corners of the trail.
+            var ink = new Color(0.45f, 0.28f, 0.16f, 0.16f);
+            (string id, Vector2 pos, float size, float rot)[] stamps =
+            {
+                ("nut_walnut", new Vector2(-760f, 170f), 150f, -12f),
+                ("mini_gift_pink", new Vector2(-430f, -360f), 140f, 8f),
+                ("mini_soldier", new Vector2(10f, -380f), 190f, 0f),
+                ("nut_almond", new Vector2(40f, 250f), 120f, 20f),
+                ("mini_gift_gold", new Vector2(480f, -330f), 150f, -6f),
+                ("mini_mouse", new Vector2(450f, 330f), 160f, 10f),
+                ("nut_coconut", new Vector2(800f, -300f), 130f, 0f),
+                ("room_star", new Vector2(-470f, 330f), 120f, 14f),
+            };
+            foreach (var (id, pos, size, rot) in stamps)
+            {
+                if (Art.Get(id) is not { } sprite) continue;
+                var img = Ui.Icon("Stamp", sheet, sprite, pos, size);
+                img.color = ink;
+                img.rectTransform.localRotation = Quaternion.Euler(0f, 0f, rot);
+            }
+
+            // Compass rose, bottom right: four gold points.
+            var compass = new Vector2(800f, -410f);
+            for (int i = 0; i < 4; i++)
+            {
+                var point = Ui.Icon("Compass", sheet, Shapes.Triangle, compass, 1f);
+                point.preserveAspect = false;
+                point.rectTransform.sizeDelta = new Vector2(34f, 90f);
+                point.rectTransform.pivot = new Vector2(0.5f, 0f);
+                point.rectTransform.localRotation = Quaternion.Euler(0f, 0f, i * 90f);
+                point.color = i == 0 ? Ui.Red : new Color(0.78f, 0.58f, 0.22f);
+            }
+            Ui.Icon("CompassHub", sheet, Shapes.Circle, compass, 26f).color = Ui.Gold;
         }
 
         public bool Visible => root.activeSelf;

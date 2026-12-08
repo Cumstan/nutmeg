@@ -81,3 +81,16 @@ public class NutRunTests
         Assert.IsTrue(run.IsDone);
     }
 }
+
+public class NutRunFrameTests
+{
+    [Test]
+    public void LongFrames_DoNotTunnelThroughFloor()
+    {
+        var run = new NutRun(1, new System.Random(1));
+        // 3 frames of 0.3 s standing still: must stay on the start floor.
+        for (int i = 0; i < 3; i++) Assert.AreNotEqual(RunEvent.Fell, run.Tick(0.3f, 0f, false, false));
+        Assert.IsTrue(run.OnGround);
+        Assert.AreEqual(0f, run.Y, 0.01f);
+    }
+}

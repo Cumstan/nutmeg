@@ -93,6 +93,12 @@ namespace Krakatuk
             if (cam != null) cam.transform.position = camBase;
         }
 
+        public void SetCameraY(float y)
+        {
+            camBase.y = y;
+            if (cam != null) cam.transform.position = camBase;
+        }
+
         public void AddTrauma(float amount) => trauma = Mathf.Clamp01(trauma + amount);
 
         /// <summary>Continuous tremble while the gauge is near the top (0..1).</summary>
